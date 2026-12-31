@@ -1,2273 +1,2154 @@
 /**
- * NAZARA ART & PRINT GALLERY — Luxury Virtual Room Simulator Engine
- * 100% Zero-Lag, Locked 60/120 FPS Mobile & Desktop Master JavaScript Engine
+ * NAZARA CRAFT (nazaaracraft.com)
+ * Lightweight Amazon/Flipkart-style Storefront Engine
+ * Features: Blogger Auto-Sync + Local SEO Catalog, Batch Lazy Loading (100+ items),
+ * Single/Bulk WhatsApp Orders, Owner-Controlled Coupons (Hard ₹700 Floor),
+ * Google Sheet Order Logging & Coupon Sync, Returning Customer Auto-Fill.
  */
 
 // =============================================================================
-// 1. CONFIGURATION & STATE
+// 1. CONFIGURATION
 // =============================================================================
 
 const CONFIG = {
-  BRAND_NAME: "NAZARA",
-  BLOGGER_URL: "https://nazaratube.blogspot.com",
-  WHATSAPP_NUMBER: "919322102271",
-  UPI_VPA: "9322102271@ybl",
-  CURRENCY: "₹",
-  AUTO_PLAY_DELAY: 4500 // 4.5 seconds per slide in Auto-Tour mode
+  BRAND_NAME: 'NAZAARA Craft',
+  SITE_URL: 'https://nazaaracraft.com',
+  BLOGGER_URL: 'https://nazaratube.blogspot.com',
+  WHATSAPP_NUMBER: '919763705854',
+  UPI_VPA: '9322102271@kotakbank',
+  QR_IMAGE_URL: 'images/payment-qr.jpg',
+  CURRENCY: '₹',
+
+  // Hard minimum payable price after ANY coupon discount
+  MIN_COUPON_FINAL_PRICE: 700,
+
+  // Toggle to true later when you want category chips shown on home page
+  ENABLE_CATEGORIES: false,
+
+  // Batch size for smooth loading even with 100-500+ artworks
+  PAGE_SIZE: 16,
+
+  // Live Google Apps Script Web App URL (Handles POST orders + GET ?action=coupons)
+  GOOGLE_SHEET_WEBHOOK_URL: 'https://script.google.com/macros/s/AKfycbyOi61iXgpa5eR1vNhxmUcBrXycv-lg8-tXsY8SxEyYNrGxe3Pv5E4KBLGhu8BL2D4jww/exec'
 };
 
-const COUPONS = {
-  'NAZARA20': { type: 'percent', value: 20, label: 'Festive Welcome (20% OFF)', partner: 'Direct / Store Festive' },
-  'SPECIAL10': { type: 'percent', value: 10, label: 'VIP Collector (10% OFF)', partner: 'Direct / VIP Club' },
-  'SHREE500': { type: 'flat', value: 500, minOrder: 1400, label: 'Spiritual Blessing (₹500 OFF)', partner: 'Shree Khatu Shyam Promo' },
-  'CREATOR15': { type: 'percent', value: 15, label: 'Partner Referral (15% OFF)', partner: 'Affiliate Creator 01' },
-  'ARTIST25': { type: 'percent', value: 25, minOrder: 2000, label: 'Studio Showcase (25% OFF)', partner: 'Artist Showcase' }
-};
-
-const STATE = {
-  catalog: [],
-  currentIndex: 0,
-  isAutoPlaying: false,
-  autoPlayTimer: null,
-  isSoloZoom: false,
-
-  selection: {
-    sizeIdx: 0,
-    material: 'canvas',
-    materialPriceDiff: 0,
-    frameFinish: 'gold',
-    rawSubtotal: 1499,
-    mrp: 2499,
-    computedPrice: 1499
-  },
-
-  appliedCoupon: null,
-  isQrPaymentSelected: false,
-
-  cart: [],
-
-  // Touch Swipe tracking
-  touch: {
-    startX: 0,
-    startY: 0,
-    endX: 0,
-    endY: 0,
-    isSwiping: false
-  }
-};
-
-// =============================================================================
-// SOUND DESIGN & HAPTIC TACTILE ENGINE (WEB AUDIO API SYNTHESIZER)
-// Pure Zero-Dependency Acoustic Design for Organic Tactile Immersion
-// =============================================================================
-
-let audioCtx = null;
-let soundEnabled = true;
-
-try {
-  const storedSound = localStorage.getItem('nazara_sound_enabled');
-  if (storedSound !== null) soundEnabled = (storedSound === 'true');
-} catch (e) {}
-
-function getAudioContext() {
-  if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioContextClass) {
-      audioCtx = new AudioContextClass();
-    }
-  }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
-  return audioCtx;
-}
-
-const SOUND = {
-  // Playful organic wooden bubble pop
-  pop: function(pitch = 540) {
-    if (!soundEnabled) return;
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      const now = ctx.currentTime;
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(pitch, now);
-      osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
-
-      gain.gain.setValueAtTime(0.26, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.085);
-    } catch (e) {}
-  },
-
-  // Soft tactile pebble click
-  tap: function() {
-    if (!soundEnabled) return;
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      const now = ctx.currentTime;
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(760, now);
-      osc.frequency.exponentialRampToValueAtTime(320, now + 0.04);
-
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.045);
-    } catch (e) {}
-  },
-
-  // Soft airy velvet whoosh when paintings slide
-  whoosh: function() {
-    if (!soundEnabled) return;
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const bufferSize = Math.floor(ctx.sampleRate * 0.2);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
-
-      const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(360, ctx.currentTime);
-      filter.frequency.exponentialRampToValueAtTime(1100, ctx.currentTime + 0.09);
-      filter.frequency.exponentialRampToValueAtTime(240, ctx.currentTime + 0.2);
-      filter.Q.value = 1.8;
-
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.01, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
-
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-
-      noise.start();
-      noise.stop(ctx.currentTime + 0.21);
-    } catch (e) {}
-  },
-
-  // Delicate crystal pentatonic chord chime on cart / checkout
-  chime: function() {
-    if (!soundEnabled) return;
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
-      const now = ctx.currentTime;
-
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const start = now + idx * 0.055;
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, start);
-
-        gain.gain.setValueAtTime(0.14, start);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(start);
-        osc.stop(start + 0.46);
-      });
-    } catch (e) {}
-  },
-
-  // Ethereal ambient warm hum on room mood switch
-  mood: function() {
-    if (!soundEnabled) return;
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const freqs = [220, 277.18, 329.63]; // A3 warm triad
-      const now = ctx.currentTime;
-
-      freqs.forEach(f => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now);
-
-        gain.gain.setValueAtTime(0.07, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + 0.5);
-      });
-    } catch (e) {}
-  },
-
-  toggle: function() {
-    soundEnabled = !soundEnabled;
-    try {
-      localStorage.setItem('nazara_sound_enabled', soundEnabled);
-    } catch (e) {}
-    updateSoundUI();
-    if (soundEnabled) SOUND.pop(620);
-    showToast(soundEnabled ? '🔊 Sound Experience ON' : '🔇 Audio Muted');
-  }
-};
-
-const HAPTIC = {
-  tap: function() {
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      try { navigator.vibrate(8); } catch (e) {}
-    }
-  },
-  pop: function() {
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      try { navigator.vibrate(14); } catch (e) {}
-    }
-  },
-  success: function() {
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      try { navigator.vibrate([10, 30, 20]); } catch (e) {}
-    }
-  }
-};
-
-function initSoundControls() {
-  const btn = document.getElementById('soundToggleBtn');
-  if (btn) {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      SOUND.toggle();
-    });
-  }
-  updateSoundUI();
-}
-
-function updateSoundUI() {
-  const btn = document.getElementById('soundToggleBtn');
-  const icon = document.getElementById('soundIcon');
-  const label = document.getElementById('soundLabel');
-  if (!btn || !icon || !label) return;
-
-  if (soundEnabled) {
-    btn.classList.add('active');
-    icon.textContent = '🔊';
-    label.textContent = 'Audio';
-  } else {
-    btn.classList.remove('active');
-    icon.textContent = '🔇';
-    label.textContent = 'Muted';
-  }
-}
-
-// =============================================================================
-// ROOM LIGHTING AMBIENCE ENGINE (HUMAN ARCHITECTURAL EXPERIENCE)
-// =============================================================================
-
-const ROOM_MOODS = [
-  { id: 'velvet', name: 'Velvet Night', icon: '🌙', desc: 'Warm Velvet Night & Directional Art Spots' },
-  { id: 'amber', name: 'Amber Lounge', icon: '🍯', desc: 'Cozy Melted Chocolate & Honey Cove Lighting' },
-  { id: 'daylight', name: 'Nordic Studio', icon: '☀️', desc: 'Crisp Architectural Sunlit Gallery Wall' }
-];
-
-let currentMoodIdx = 0;
-
-function initRoomMoodControls() {
-  const moodBtn = document.getElementById('roomMoodBtn');
-  if (moodBtn) {
-    moodBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      cycleRoomMood();
-    });
-  }
-}
-
-function cycleRoomMood() {
-  currentMoodIdx = (currentMoodIdx + 1) % ROOM_MOODS.length;
-  const mood = ROOM_MOODS[currentMoodIdx];
-
-  const body = document.body;
-  body.classList.remove('mood-velvet', 'mood-amber', 'mood-daylight');
-  body.classList.add(`mood-${mood.id}`);
-
-  const icon = document.getElementById('moodIcon');
-  const label = document.getElementById('moodLabel');
-  if (icon) icon.textContent = mood.icon;
-  if (label) label.textContent = mood.name.split(' ')[0];
-
-  SOUND.mood();
-  HAPTIC.pop();
-  showToast(`${mood.icon} Room Ambience: ${mood.desc}`);
-}
-
-// =============================================================================
-// 3D MAGNETIC GYRO / MOUSE PERSPECTIVE ENGINE
-// =============================================================================
-
-function initFrameMagneticPerspective() {
-  const stage = document.getElementById('roomSimulatorStage');
-  const frameBox = document.getElementById('heroFrameBox');
-  if (!stage || !frameBox) return;
-
-  stage.addEventListener('mousemove', (e) => {
-    if (STATE.isSoloZoom || window.innerWidth < 768) return;
-
-    const rect = stage.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-
-    const normX = (e.clientX - centerX) / (rect.width / 2);
-    const normY = (e.clientY - centerY) / (rect.height / 2);
-
-    const tiltX = -normY * 4.5;
-    const tiltY = normX * 4.5;
-
-    frameBox.style.transform = `perspective(1200px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) translateZ(8px)`;
-  });
-
-  stage.addEventListener('mouseleave', () => {
-    if (STATE.isSoloZoom) return;
-    frameBox.style.transform = '';
-  });
-}
-
-// =============================================================================
-// 2. CURATED DEMO ARTWORKS (FALLBACK & SEED CATALOG)
-// =============================================================================
-
-const CURATED_DEMO_ARTWORKS = [
-  {
-    id: "blogger-seed-1",
-    title: "Tiger",
-    subtitle: "Original Archival Print - Canvas/Framed",
-    basePrice: 1499,
-    mrp: 2499,
-    imageUrl: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhOZKSgVL4tqinc-YKGTsj-GQY1wSeLpY75_Gg7Ol5mFpxv8qB2zpR1lmYVwJwHYYk16NVk0EeB9FgSFSWAUASRMlK_fODbkw2YV2YTGqNiVAMlhFZim8Bh3DQsOwed01OprvPSHHNlmhLNpbK85hUDkFrdXc41Z1grpfAblL7d1q0x03WEwkGWVhSqgx3_/s1600/1000274579.jpg",
-    tags: ["Tiger", "Wildlife", "Fine Art"],
-    aspectRatio: "portrait",
-    ratioValue: 0.75
-  },
-  {
-    id: "blogger-seed-2",
-    title: "Krishnan 1",
-    subtitle: "Original Archival Print - Canvas/Framed",
-    basePrice: 3499,
-    mrp: 5499,
-    imageUrl: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEidjYL0_QKvdr4aLo-2D04B-VfdQIpLoMp66DDLXq7ST05M1usoLR9qMiK8YFzK4ytAYIJ38En0hMY4ejpZFj6yH4dQthAFkFR_h44Fk1FA-w06fh-Eqh6Cp1q56sQvR1fSwVr1bJesyVJxvxGQru9zVPuAkcsxsV2Sh7PJoEIgfF1nNgKH4QD1otZ7G5j2/s1600/1000273884.jpg",
-    tags: ["Spiritual", "Shree Krishna", "Heritage"],
-    aspectRatio: "portrait",
-    ratioValue: 0.75
-  }
-];
-
-STATE.catalog = [...CURATED_DEMO_ARTWORKS];
-
-// =============================================================================
-// 3. GOOGLE CDN IMAGE OPTIMIZER
-// =============================================================================
-
-function getOptimizedImageUrl(url, mode = 'view') {
-  if (!url) return '';
-
-  if (url.includes('googleusercontent.com') || url.includes('bp.blogspot.com')) {
-    if (mode === 'thumb') {
-      return url.replace(/\/(s[0-9]+(-c)?|w[0-9]+(-rw)?)\//, '/w300-rw/');
-    } else if (mode === 'view') {
-      return url.replace(/\/(s[0-9]+(-c)?|w[0-9]+(-rw)?)\//, '/w800-rw/');
-    } else {
-      return url.replace(/\/(s[0-9]+(-c)?|w[0-9]+(-rw)?)\//, '/s1600/');
-    }
-  }
-
-  if (url.includes('images.unsplash.com')) {
-    const baseUrl = url.split('?')[0];
-    if (mode === 'thumb') {
-      return `${baseUrl}?auto=format&fit=crop&w=350&q=75`;
-    } else if (mode === 'view') {
-      return `${baseUrl}?auto=format&fit=crop&w=800&q=85`;
-    } else {
-      return `${baseUrl}?auto=format&fit=crop&w=1600&q=90`;
-    }
-  }
-
-  return url;
-}
-
-// =============================================================================
-// 4. BLOGGER HEADLESS CMS JSONP FETCHER
-// =============================================================================
-
-function initBloggerFeedLoader() {
-  if (!CONFIG.BLOGGER_URL) return;
-
-  const script = document.createElement('script');
-  const feedUrl = `${CONFIG.BLOGGER_URL.replace(/\/+$/, '')}/feeds/posts/default?alt=json-in-script&start-index=1&max-results=30&callback=onBloggerDataLoaded`;
-  script.src = feedUrl;
-  script.async = true;
-
-  script.onerror = () => {
-    console.warn('[NAZARA] Blogger feed notice: using local catalog.');
-  };
-
-  document.head.appendChild(script);
-}
-
-window.onBloggerDataLoaded = function(data) {
-  try {
-    if (!data || !data.feed || !data.feed.entry || !data.feed.entry.length) return;
-
-    const entries = data.feed.entry;
-    const parsedPosts = [];
-
-    entries.forEach((entry, idx) => {
-      const title = entry.title && entry.title.$t ? entry.title.$t.trim() : `Artwork ${idx + 1}`;
-
-      let imageUrl = '';
-      if (entry.content && entry.content.$t) {
-        const imgMatch = entry.content.$t.match(/<img[^>]+src=["']([^"']+)["']/i);
-        if (imgMatch && imgMatch[1]) imageUrl = imgMatch[1];
-      }
-      if (!imageUrl && entry.media$thumbnail && entry.media$thumbnail.url) {
-        imageUrl = entry.media$thumbnail.url.replace('/s72-c/', '/s1600/');
-      }
-
-      if (!imageUrl) return;
-
-      const bodyText = (entry.content && entry.content.$t) ? entry.content.$t : '';
-      let basePrice = 1499;
-      const tags = [];
-
-      // 1. Parse Blogger Labels / Categories
-      if (entry.category && Array.isArray(entry.category)) {
-        entry.category.forEach(cat => {
-          const term = (cat.term || '').trim();
-          const priceMatch = term.match(/^price[-:]?(\d+)/i);
-          if (priceMatch) {
-            basePrice = parseInt(priceMatch[1], 10);
-          } else if (term) {
-            tags.push(term);
-          }
-        });
-      }
-
-      // 2. Parse Price & MRP directly from Blogger post body if specified
-      const bodyPriceMatch = bodyText.match(/(?:price|deal|offer|cost|rate|₹)\s*[:=-]?\s*₹?\s*([0-9,]+)/i);
-      if (bodyPriceMatch) {
-        const parsedNum = parseInt(bodyPriceMatch[1].replace(/,/g, ''), 10);
-        if (parsedNum && !isNaN(parsedNum)) basePrice = parsedNum;
-      }
-
-      // Parse Original Retail MRP (e.g. MRP: 2499) or calculate retail anchor markup
-      let mrp = Math.round((basePrice * 1.55) / 100) * 100 - 1;
-      const mrpMatch = bodyText.match(/(?:mrp|original|strike|retail)\s*[:=-]?\s*₹?\s*([0-9,]+)/i);
-      if (mrpMatch) {
-        const parsedMrp = parseInt(mrpMatch[1].replace(/,/g, ''), 10);
-        if (parsedMrp && !isNaN(parsedMrp) && parsedMrp > basePrice) {
-          mrp = parsedMrp;
-        }
-      }
-
-      // 3. Parse Custom Sizes if specified in post body (e.g. Sizes: Small: 999 | Large: 1999)
-      let customSizes = null;
-      const sizesMatch = bodyText.match(/(?:sizes?|available sizes?|editions?)\s*[:=-]\s*([^<\n\r]+)/i);
-      if (sizesMatch && sizesMatch[1]) {
-        const sizesStr = sizesMatch[1].trim();
-        const parts = sizesStr.split(/[|,]/).map(s => s.trim()).filter(Boolean);
-        if (parts.length > 0) {
-          const parsedSizes = [];
-          parts.forEach(part => {
-            const pMatch = part.match(/^([^:=-]+)(?:[:=-]\s*₹?\s*([0-9,]+))?/i);
-            if (pMatch) {
-              const label = pMatch[1].trim();
-              const price = pMatch[2] ? parseInt(pMatch[2].replace(/,/g, ''), 10) : basePrice;
-              const sizeMrp = Math.round((price * 1.55) / 100) * 100 - 1;
-              parsedSizes.push({ label, price, mrp: sizeMrp });
-            }
-          });
-          if (parsedSizes.length > 0) {
-            customSizes = parsedSizes;
-            basePrice = parsedSizes[0].price;
-            mrp = parsedSizes[0].mrp;
-          }
-        }
-      }
-
-      // 4. Parse Subtitle / Details
-      let subtitle = "Original Archival Print - Canvas/Framed";
-      const subMatch = bodyText.match(/(?:subtitle|details|edition|medium)\s*[:=-]\s*([^<\n\r]+)/i);
-      if (subMatch && subMatch[1]) subtitle = subMatch[1].trim();
-
-      if (tags.length === 0) tags.push("Paintings", "Fine Art");
-
-      let aspectRatio = 'portrait';
-      let ratioValue = 0.75;
-      if (entry.content && entry.content.$t) {
-        const wMatch = entry.content.$t.match(/data-original-width=["'](\d+)["']/i);
-        const hMatch = entry.content.$t.match(/data-original-height=["'](\d+)["']/i);
-        if (wMatch && hMatch) {
-          const w = parseInt(wMatch[1], 10);
-          const h = parseInt(hMatch[1], 10);
-          if (w && h) {
-            ratioValue = w / h;
-            if (ratioValue >= 1.15) aspectRatio = 'landscape';
-            else if (ratioValue <= 0.88) aspectRatio = 'portrait';
-            else aspectRatio = 'square';
-          }
-        }
-      }
-
-      parsedPosts.push({
-        id: `blogger-${idx}`,
-        title,
-        subtitle,
-        basePrice,
-        mrp,
-        customSizes,
-        imageUrl,
-        tags,
-        aspectRatio,
-        ratioValue
-      });
-    });
-
-    if (parsedPosts.length > 0) {
-      console.log(`[NAZARA] Loaded ${parsedPosts.length} paintings from Blogger.`);
-      STATE.catalog = parsedPosts;
-      renderDynamicCategories();
-      renderHeroArtwork(0);
-      renderDockThumbnails();
-      renderCollectionGrid();
-    }
-  } catch (err) {
-    console.error('[NAZARA] Error parsing Blogger JSONP:', err);
-  }
-};
-
-// =============================================================================
-// 5. HERO STAGE ARTWORK RENDERER & SLIDER ENGINE
-// =============================================================================
-
-function renderHeroArtwork(index, direction = null) {
-  if (!STATE.catalog || !STATE.catalog.length) return;
-
-  // Wrap around index
-  const total = STATE.catalog.length;
-  index = ((index % total) + total) % total;
-  STATE.currentIndex = index;
-
-  const art = STATE.catalog[index];
-
-  const frameWrapper = document.getElementById('heroFrameWrapper');
-  const frameBox = document.getElementById('heroFrameBox');
-  const artworkImg = document.getElementById('heroArtworkImg');
-  const plaqueTitle = document.getElementById('heroPlaqueTitle');
-  const plaqueSpecs = document.getElementById('heroPlaqueSpecs');
-
-  // Apply Directional Slide Animation
-  if (direction) {
-    const outClass = direction === 'next' ? 'slide-out-left' : 'slide-out-right';
-    const inClass = direction === 'next' ? 'slide-in-right' : 'slide-in-left';
-
-    frameBox.classList.remove('slide-out-left', 'slide-out-right', 'slide-in-left', 'slide-in-right');
-    frameBox.classList.add(outClass);
-
-    setTimeout(() => {
-      updateFrameContent();
-      frameBox.classList.remove(outClass);
-      frameBox.classList.add(inClass);
-
-      setTimeout(() => {
-        frameBox.classList.remove(inClass);
-      }, 350);
-    }, 180);
-  } else {
-    updateFrameContent();
-  }
-
-  function updateFrameContent() {
-    // Aspect Ratio Sizing Class
-    frameBox.classList.remove('frame-landscape', 'frame-portrait', 'frame-square');
-    frameBox.classList.add(`frame-${art.aspectRatio}`);
-
-    // High quality view image
-    artworkImg.src = getOptimizedImageUrl(art.imageUrl, 'view');
-    artworkImg.alt = art.title;
-
-    // Detect actual natural image ratio upon load
-    artworkImg.onload = function() {
-      if (this.naturalWidth && this.naturalHeight) {
-        const r = this.naturalWidth / this.naturalHeight;
-        art.ratioValue = r;
-        let newRatio = 'portrait';
-        if (r >= 1.15) newRatio = 'landscape';
-        else if (r <= 0.88) newRatio = 'portrait';
-        else newRatio = 'square';
-
-        if (art.aspectRatio !== newRatio) {
-          art.aspectRatio = newRatio;
-          frameBox.classList.remove('frame-landscape', 'frame-portrait', 'frame-square');
-          frameBox.classList.add(`frame-${newRatio}`);
-          populateCustomizationPanel(art);
-        }
-      }
-    };
-
-    // Plaques and Dock Bar Meta
-    plaqueTitle.textContent = art.title;
-    plaqueSpecs.textContent = `${CONFIG.BRAND_NAME} Fine Art • ${art.tags[0] || 'Archival Print'}`;
-
-    const dockArtTitle = document.getElementById('dockArtTitle');
-    const dockArtPrice = document.getElementById('dockArtPrice');
-    const dockArtMrp = document.getElementById('dockArtMrp');
-    const dockTotalBadge = document.getElementById('dockTotalBadge');
-
-    const artMrp = art.mrp || Math.round((art.basePrice * 1.55) / 100) * 100 - 1;
-    if (dockArtTitle) dockArtTitle.textContent = art.title;
-    if (dockArtPrice) dockArtPrice.textContent = `${CONFIG.CURRENCY}${art.basePrice.toLocaleString('en-IN')}`;
-    if (dockArtMrp) dockArtMrp.textContent = `${CONFIG.CURRENCY}${artMrp.toLocaleString('en-IN')}`;
-    if (dockTotalBadge) dockTotalBadge.textContent = `${STATE.catalog.length} Arts`;
-
-    // Apply active frame finish
-    applyFrameFinishToHero(STATE.selection.frameFinish);
-
-    // Populate expanded customization panel
-    populateCustomizationPanel(art);
-
-    // Sync Bottom Dock Thumbnails (दाए-बाय)
-    syncDockSelection(index);
-  }
-}
-
-function nextArtwork() {
-  SOUND.whoosh();
-  HAPTIC.tap();
-  renderHeroArtwork(STATE.currentIndex + 1, 'next');
-}
-
-function prevArtwork() {
-  SOUND.whoosh();
-  HAPTIC.tap();
-  renderHeroArtwork(STATE.currentIndex - 1, 'prev');
-}
-
-function applyFrameFinishToHero(finish) {
-  const frameBox = document.getElementById('heroFrameBox');
-  if (!frameBox) return;
-
-  frameBox.classList.remove('theme-gold', 'theme-black', 'theme-walnut', 'theme-frameless');
-  frameBox.classList.add(`theme-${finish}`);
-}
-
-// =============================================================================
-// 6. TOUCH SWIPE & CHEVRONS SLIDER CONTROLS
-// =============================================================================
-
-function initSliderInteractions() {
-  const stage = document.getElementById('roomSimulatorStage');
-  const frameWrapper = document.getElementById('heroFrameWrapper');
-  const prevBtn = document.getElementById('navPrevBtn');
-  const nextBtn = document.getElementById('navNextBtn');
-
-  // Previous / Next Button clicks (if present)
-  if (prevBtn) {
-    prevBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      pauseAutoPlay();
-      prevArtwork();
-    });
-  }
-
-  if (nextBtn) {
-    nextBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      pauseAutoPlay();
-      nextArtwork();
-    });
-  }
-
-  // Touch Swipe Gesture on Hero Frame Wrapper & Stage
-  const touchZone = stage;
-
-  touchZone.addEventListener('touchstart', (e) => {
-    // Do not interfere if user is tapping bottom dock or quick buy bar
-    if (e.target.closest('#bottomDock') || e.target.closest('#quickBuyBar') || e.target.closest('#panelNowViewing') || e.target.closest('#topNavbar') || e.target.closest('#cartDrawer')) {
-      return;
-    }
-
-    const t = e.touches[0];
-    STATE.touch.startX = t.clientX;
-    STATE.touch.startY = t.clientY;
-    STATE.touch.isSwiping = true;
-  }, { passive: true });
-
-  touchZone.addEventListener('touchmove', (e) => {
-    if (!STATE.touch.isSwiping) return;
-    const t = e.touches[0];
-    STATE.touch.endX = t.clientX;
-    STATE.touch.endY = t.clientY;
-  }, { passive: true });
-
-  touchZone.addEventListener('touchend', () => {
-    if (!STATE.touch.isSwiping) return;
-    STATE.touch.isSwiping = false;
-
-    const diffX = STATE.touch.endX - STATE.touch.startX;
-    const diffY = STATE.touch.endY - STATE.touch.startY;
-
-    // Minimum swipe threshold (50px) and predominantly horizontal
-    if (Math.abs(diffX) > 45 && Math.abs(diffX) > Math.abs(diffY)) {
-      pauseAutoPlay();
-      if (diffX < 0) {
-        // Swiped Left -> Next artwork
-        nextArtwork();
-      } else {
-        // Swiped Right -> Previous artwork
-        prevArtwork();
-      }
-    }
-  }, { passive: true });
-
-  // Keyboard navigation
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-      pauseAutoPlay();
-      nextArtwork();
-    } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-      pauseAutoPlay();
-      prevArtwork();
-    } else if (e.key === 'Escape') {
-      closeCustomizationPanel();
-      closeCartDrawer();
-      closeCollectionDrawer();
-      closeFullscreenModal();
-    }
-  });
-
-  // Tap on Hero Frame: toggle Solo Zoom border-to-border mode
-  frameWrapper.addEventListener('click', (e) => {
-    if (e.target.closest('.nav-arrow')) return;
-    toggleSoloZoomMode();
-  });
-}
-
-// =============================================================================
-// 7. AUTO-TOUR EXHIBITION MODE
-// =============================================================================
-
-function initAutoTourControls() {
-  const tourBtn = document.getElementById('autoTourBtn');
-  if (!tourBtn) return;
-
-  tourBtn.addEventListener('click', () => {
-    if (STATE.isAutoPlaying) {
-      stopAutoPlay();
-      showToast('Auto-Tour Paused');
-    } else {
-      startAutoPlay();
-      showToast('Auto-Tour Started (Exhibition Mode)');
-    }
-  });
-}
-
-function startAutoPlay() {
-  STATE.isAutoPlaying = true;
-  const tourBtn = document.getElementById('autoTourBtn');
-  const tourIcon = document.getElementById('tourIcon');
-  const tourLabel = document.getElementById('tourLabel');
-
-  if (tourBtn) tourBtn.classList.add('active');
-  if (tourIcon) tourIcon.textContent = '⏸';
-  if (tourLabel) tourLabel.textContent = 'Pause Tour';
-
-  clearInterval(STATE.autoPlayTimer);
-  STATE.autoPlayTimer = setInterval(() => {
-    nextArtwork();
-  }, CONFIG.AUTO_PLAY_DELAY);
-}
-
-function stopAutoPlay() {
-  STATE.isAutoPlaying = false;
-  const tourBtn = document.getElementById('autoTourBtn');
-  const tourIcon = document.getElementById('tourIcon');
-  const tourLabel = document.getElementById('tourLabel');
-
-  if (tourBtn) tourBtn.classList.remove('active');
-  if (tourIcon) tourIcon.textContent = '▶';
-  if (tourLabel) tourLabel.textContent = 'Auto-Tour';
-
-  clearInterval(STATE.autoPlayTimer);
-  STATE.autoPlayTimer = null;
-}
-
-function pauseAutoPlay() {
-  if (STATE.isAutoPlaying) {
-    stopAutoPlay();
-  }
-}
-
-// =============================================================================
-// 8. TRUE FULLSCREEN LIGHTBOX MODAL ENGINE
-// =============================================================================
-
-function openFullscreenModal() {
-  const modal = document.getElementById('fullscreenModal');
-  const img = document.getElementById('fullscreenImg');
-  const title = document.getElementById('fullscreenTitle');
-  const subtitle = document.getElementById('fullscreenSubtitle');
-  const art = STATE.catalog[STATE.currentIndex];
-  if (!modal || !art) return;
-
-  SOUND.pop(680);
-  HAPTIC.tap();
-
-  if (img) {
-    img.src = getOptimizedImageUrl(art.imageUrl, 'hd');
-    img.alt = art.title;
-  }
-  if (title) title.textContent = art.title;
-  if (subtitle) subtitle.textContent = art.subtitle || 'NAZARA Archival Edition';
-
-  modal.classList.add('active');
-  modal.setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
-
-  // Request browser fullscreen if available
-  if (!document.fullscreenElement && modal.requestFullscreen) {
-    modal.requestFullscreen().catch(() => {});
-  }
-}
-
-function closeFullscreenModal() {
-  const modal = document.getElementById('fullscreenModal');
-  if (!modal) return;
-  modal.classList.remove('active');
-  modal.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
-
-  if (document.fullscreenElement && document.exitFullscreen) {
-    document.exitFullscreen().catch(() => {});
-  }
-}
-
-function initFullscreenLightbox() {
-  const modal = document.getElementById('fullscreenModal');
-  const closeBtn = document.getElementById('fullscreenCloseBtn');
-
-  if (closeBtn) {
-    closeBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      SOUND.pop(420);
-      HAPTIC.tap();
-      closeFullscreenModal();
-    });
-  }
-
-  if (modal) {
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal || e.target.classList.contains('fullscreen-img-stage')) {
-        closeFullscreenModal();
-      }
-    });
-  }
-}
-
-function toggleSoloZoomMode() {
-  const modal = document.getElementById('fullscreenModal');
-  if (modal && modal.classList.contains('active')) {
-    closeFullscreenModal();
-  } else {
-    openFullscreenModal();
-  }
-}
-
-// =============================================================================
-// 9. UNIFIED LUXURY BOTTOM GALLERY DOCK (HORIZONTAL SCROLL ENGINE)
-// =============================================================================
-
-function renderDockThumbnails() {
-  const dockRow = document.getElementById('dockThumbnailsRow');
-  if (!dockRow) return;
-  dockRow.innerHTML = '';
-
-  const total = STATE.catalog.length;
-  if (!total) return;
-
-  const totalBadge = document.getElementById('dockTotalBadge');
-  if (totalBadge) totalBadge.textContent = `${total} Arts`;
-
-  STATE.catalog.forEach((art, i) => {
-    const isSelected = (i === STATE.currentIndex);
-
-    const card = document.createElement('div');
-    card.className = `dock-thumb-card ${isSelected ? 'active' : ''}`;
-    card.id = `dock-thumb-${i}`;
-    card.setAttribute('data-index', i);
-    if (card.dataset) card.dataset.index = i;
-    card.title = `${art.title} (${CONFIG.CURRENCY}${art.basePrice.toLocaleString('en-IN')})`;
-    card.innerHTML = `
-      <img src="${getOptimizedImageUrl(art.imageUrl, 'thumb')}" alt="${art.title}" loading="lazy">
-    `;
-
-    card.addEventListener('click', (e) => {
-      e.stopPropagation();
-      pauseAutoPlay();
-      SOUND.pop(560);
-      HAPTIC.pop();
-      const targetIdx = parseInt(card.getAttribute('data-index') || (card.dataset && card.dataset.index), 10);
-      const dir = targetIdx > STATE.currentIndex ? 'next' : 'prev';
-      renderHeroArtwork(targetIdx, dir);
-    });
-
-    dockRow.appendChild(card);
-  });
-}
-
-function syncDockSelection(activeIndex) {
-  const dockRow = document.getElementById('dockThumbnailsRow');
-  if (!dockRow) return;
-
-  const cards = dockRow.querySelectorAll('.dock-thumb-card');
-  cards.forEach((card, idx) => {
-    const isSelected = (idx === activeIndex);
-    if (isSelected) {
-      card.classList.add('active');
-      // Smoothly center the active circular lens in horizontal view
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    } else {
-      card.classList.remove('active');
-    }
-  });
-
-  // Also sync collection grid if present
-  syncCollectionGridSelection(activeIndex);
-}
-
-function initDockControls() {
-  const leftBtn = document.getElementById('dockScrollLeftBtn');
-  const rightBtn = document.getElementById('dockScrollRightBtn');
-  const dockRow = document.getElementById('dockThumbnailsRow');
-  const pullTrigger = document.getElementById('dockPullTrigger');
-  const searchBtn = document.getElementById('btnDockSearch');
-  const customizeBtn = document.getElementById('btnDockCustomize');
-
-  // Left & Right Horizontal Scroll Buttons (दाए-बाय)
-  if (leftBtn && dockRow) {
-    leftBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      SOUND.pop(480);
-      HAPTIC.tap();
-      dockRow.scrollBy({ left: -200, behavior: 'smooth' });
-    });
-  }
-
-  if (rightBtn && dockRow) {
-    rightBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      SOUND.pop(520);
-      HAPTIC.tap();
-      dockRow.scrollBy({ left: 200, behavior: 'smooth' });
-    });
-  }
-
-  // Pull-up Trigger to Explore All Artworks
-  if (pullTrigger) {
-    pullTrigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      SOUND.pop(620);
-      HAPTIC.tap();
-      openCollectionDrawer();
-    });
-  }
-
-  // Search button in bottom dock
-  if (searchBtn) {
-    searchBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      SOUND.pop(600);
-      HAPTIC.tap();
-      openCollectionDrawer(true);
-    });
-  }
-
-  // Customise & Buy button in bottom dock
-  if (customizeBtn) {
-    customizeBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      SOUND.pop(640);
-      HAPTIC.tap();
-      openCustomizationPanel();
-    });
-  }
-
-  // Swipe UP Gesture on Bottom Dock to open full collection
-  const bottomDock = document.getElementById('bottomDock');
-  let dockStartY = 0;
-  let dockStartX = 0;
-
-  if (bottomDock) {
-    bottomDock.addEventListener('touchstart', (e) => {
-      dockStartY = e.touches[0].clientY;
-      dockStartX = e.touches[0].clientX;
-    }, { passive: true });
-
-    bottomDock.addEventListener('touchend', (e) => {
-      const diffY = e.changedTouches[0].clientY - dockStartY;
-      const diffX = e.changedTouches[0].clientX - dockStartX;
-
-      // Swiped UP predominantly by 35px or more
-      if (diffY < -35 && Math.abs(diffY) > Math.abs(diffX)) {
-        openCollectionDrawer();
-      }
-    }, { passive: true });
-  }
-}
-
-// =============================================================================
-// 9B. FULL COLLECTION & SEARCH EXPLORER DRAWER (PULL-UP ENGINE)
-// =============================================================================
-
-const COLLECTION_STATE = {
-  searchQuery: '',
-  selectedCategory: 'all'
-};
-
-function initCollectionDrawer() {
-  const closeBtn = document.getElementById('collectionCloseBtn');
-  const overlay = document.getElementById('collectionOverlay');
-  const dragHandle = document.getElementById('collectionDragHandle');
-  const searchInput = document.getElementById('searchArtInput');
-  const clearBtn = document.getElementById('searchClearBtn');
-  const categoryRow = document.getElementById('categoryChipsRow');
-  const navOpenBtn = document.getElementById('navOpenCollection');
-
-  // Initial category render
-  renderDynamicCategories();
-
-  // Navbar link trigger
-  if (navOpenBtn) {
-    navOpenBtn.addEventListener('click', () => {
-      openCollectionDrawer();
-    });
-  }
-
-  if (closeBtn) {
-    closeBtn.addEventListener('click', closeCollectionDrawer);
-  }
-
-  if (overlay) {
-    overlay.addEventListener('click', closeCollectionDrawer);
-  }
-
-  // Drag handle close & swipe down
-  let drawerStartY = 0;
-  if (dragHandle) {
-    dragHandle.addEventListener('click', closeCollectionDrawer);
-    dragHandle.addEventListener('touchstart', (e) => {
-      drawerStartY = e.touches[0].clientY;
-    }, { passive: true });
-    dragHandle.addEventListener('touchend', (e) => {
-      const diffY = e.changedTouches[0].clientY - drawerStartY;
-      if (diffY > 40) {
-        closeCollectionDrawer();
-      }
-    }, { passive: true });
-  }
-
-  // Live Search Input handler
-  if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-      COLLECTION_STATE.searchQuery = e.target.value.trim().toLowerCase();
-      if (clearBtn) {
-        if (COLLECTION_STATE.searchQuery.length > 0) {
-          clearBtn.classList.add('visible');
-        } else {
-          clearBtn.classList.remove('visible');
-        }
-      }
-      renderCollectionGrid();
-    });
-  }
-
-  if (clearBtn && searchInput) {
-    clearBtn.addEventListener('click', () => {
-      searchInput.value = '';
-      COLLECTION_STATE.searchQuery = '';
-      clearBtn.classList.remove('visible');
-      searchInput.focus();
-      renderCollectionGrid();
-    });
-  }
-
-  // Delegated Dynamic Category Filter Chips handler
-  if (categoryRow) {
-    categoryRow.addEventListener('click', (e) => {
-      const chip = e.target.closest('.category-chip');
-      if (!chip) return;
-      SOUND.tap();
-      HAPTIC.tap();
-      categoryRow.querySelectorAll('.category-chip').forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
-      COLLECTION_STATE.selectedCategory = chip.dataset.category || 'all';
-      renderCollectionGrid();
-    });
-  }
-}
-
-function renderDynamicCategories() {
-  const row = document.getElementById('categoryChipsRow');
-  if (!row) return;
-
-  const tagCounts = {};
-  let totalCount = STATE.catalog.length;
-
-  STATE.catalog.forEach(art => {
-    (art.tags || []).forEach(tag => {
-      const clean = (tag || '').trim();
-      if (clean && !clean.toLowerCase().startsWith('price-') && !clean.toLowerCase().startsWith('price:')) {
-        tagCounts[clean] = (tagCounts[clean] || 0) + 1;
-      }
-    });
-  });
-
-  row.innerHTML = '';
-
-  // 1. All Artworks Chip
-  const allBtn = document.createElement('button');
-  allBtn.className = `category-chip ${COLLECTION_STATE.selectedCategory === 'all' ? 'active' : ''}`;
-  allBtn.setAttribute('data-category', 'all');
-  if (allBtn.dataset) allBtn.dataset.category = 'all';
-  allBtn.textContent = `All Artworks (${totalCount})`;
-  row.appendChild(allBtn);
-
-  // 2. Sorted Unique Category Chips
-  const sortedTags = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a]);
-  sortedTags.forEach(tag => {
-    const chip = document.createElement('button');
-    const isActive = (COLLECTION_STATE.selectedCategory.toLowerCase() === tag.toLowerCase());
-    chip.className = `category-chip ${isActive ? 'active' : ''}`;
-    chip.setAttribute('data-category', tag);
-    if (chip.dataset) chip.dataset.category = tag;
-    chip.textContent = `${tag} (${tagCounts[tag]})`;
-    row.appendChild(chip);
-  });
-}
-
-function openCollectionDrawer(focusSearch = false) {
-  const drawer = document.getElementById('collectionDrawer');
-  const overlay = document.getElementById('collectionOverlay');
-  if (!drawer || !overlay) return;
-
-  drawer.classList.add('active');
-  overlay.classList.add('active');
-  document.body.classList.add('collection-open');
-
-  renderCollectionGrid();
-
-  if (focusSearch) {
-    const searchInput = document.getElementById('searchArtInput');
-    if (searchInput) {
-      setTimeout(() => searchInput.focus(), 320);
-    }
-  }
-}
-
-function closeCollectionDrawer() {
-  const drawer = document.getElementById('collectionDrawer');
-  const overlay = document.getElementById('collectionOverlay');
-  if (!drawer || !overlay) return;
-
-  drawer.classList.remove('active');
-  overlay.classList.remove('active');
-  document.body.classList.remove('collection-open');
-}
-
-function renderCollectionGrid() {
-  const grid = document.getElementById('fullCollectionGrid');
-  const countEl = document.getElementById('collectionResultCount');
-  if (!grid) return;
-
-  grid.innerHTML = '';
-
-  const { searchQuery, selectedCategory } = COLLECTION_STATE;
-
-  const filtered = STATE.catalog.filter(art => {
-    // 1. Search Query filter (title, subtitle, or tags)
-    const matchesSearch = !searchQuery ||
-      art.title.toLowerCase().includes(searchQuery) ||
-      (art.subtitle && art.subtitle.toLowerCase().includes(searchQuery)) ||
-      art.tags.some(t => t.toLowerCase().includes(searchQuery));
-
-    // 2. Category filter
-    let matchesCategory = true;
-    if (selectedCategory && selectedCategory !== 'all') {
-      const catLower = selectedCategory.toLowerCase();
-      matchesCategory = art.tags.some(t => t.toLowerCase().includes(catLower)) ||
-        art.title.toLowerCase().includes(catLower);
-    }
-
-    return matchesSearch && matchesCategory;
-  });
-
-  if (countEl) {
-    countEl.textContent = `Showing ${filtered.length} of ${STATE.catalog.length} Masterpieces`;
-  }
-
-  if (filtered.length === 0) {
-    grid.innerHTML = `
-      <div style="grid-column: 1 / -1; text-align: center; padding: 45px 12px; color: var(--text-muted);">
-        <p style="font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; color: var(--text-main);">No paintings found</p>
-        <p style="font-size: 0.8rem; color: var(--text-subtle);">Try searching for &ldquo;Krishna&rdquo;, &ldquo;Tiger&rdquo;, &ldquo;Mountain&rdquo;, or select &ldquo;All Artworks&rdquo;.</p>
-      </div>
-    `;
-    return;
-  }
-
-  filtered.forEach(art => {
-    const catalogIdx = STATE.catalog.findIndex(a => a.id === art.id);
-    const isCurrentOnWall = (catalogIdx === STATE.currentIndex);
-
-    const card = document.createElement('div');
-    card.className = `collection-card ${isCurrentOnWall ? 'active-wall' : ''}`;
-    card.setAttribute('data-index', catalogIdx);
-    if (card.dataset) card.dataset.index = catalogIdx;
-
-    card.innerHTML = `
-      <div class="collection-card-thumb">
-        <img src="${getOptimizedImageUrl(art.imageUrl, 'thumb')}" alt="${art.title}" loading="lazy">
-        <span class="card-orientation-badge">${art.aspectRatio}</span>
-        ${isCurrentOnWall ? '<span class="card-view-badge">ON WALL</span>' : ''}
-      </div>
-      <div class="collection-card-body">
-        <h4 class="card-title" title="${art.title}">${art.title}</h4>
-        <span class="card-tag">${art.tags[0] || 'Fine Art'}</span>
-        <div class="card-footer">
-          <span class="card-price">${CONFIG.CURRENCY}${art.basePrice.toLocaleString('en-IN')}</span>
-          <button class="btn-card-hang" aria-label="Display on Room Wall">${isCurrentOnWall ? 'Viewing' : 'Hang on Wall'}</button>
-        </div>
-      </div>
-    `;
-
-    card.addEventListener('click', (e) => {
-      e.stopPropagation();
-      pauseAutoPlay();
-      SOUND.pop(640);
-      HAPTIC.pop();
-      renderHeroArtwork(catalogIdx);
-      closeCollectionDrawer();
-      showToast(`Displaying &ldquo;${art.title}&rdquo; on Living Room Wall`);
-    });
-
-    grid.appendChild(card);
-  });
-}
-
-function syncCollectionGridSelection(activeIndex) {
-  const cards = document.querySelectorAll('#fullCollectionGrid .collection-card');
-  cards.forEach(c => {
-    const idx = parseInt(c.dataset.index, 10);
-    const isWall = (idx === activeIndex);
-    if (isWall) {
-      c.classList.add('active-wall');
-      const thumb = c.querySelector('.collection-card-thumb');
-      if (thumb && !thumb.querySelector('.card-view-badge')) {
-        const badge = document.createElement('span');
-        badge.className = 'card-view-badge';
-        badge.textContent = 'ON WALL';
-        thumb.appendChild(badge);
-      }
-      const hangBtn = c.querySelector('.btn-card-hang');
-      if (hangBtn) hangBtn.textContent = 'Viewing';
-    } else {
-      c.classList.remove('active-wall');
-      const badge = c.querySelector('.card-view-badge');
-      if (badge) badge.remove();
-      const hangBtn = c.querySelector('.btn-card-hang');
-      if (hangBtn) hangBtn.textContent = 'Hang on Wall';
-    }
-  });
-}
-
-// =============================================================================
-// 10. DETAILED CUSTOMIZATION PANEL & LIVE PRICING
-// =============================================================================
+/**
+ * Optional static owner-controlled coupons (backup if Google Sheet URL is not set).
+ * Visitors NEVER see suggestions for these codes — only share codes you want used!
+ * Example:
+ *   'AMAN15': { type: 'percent', value: 15, partner: 'Aman Promoter', minOrder: 900 }
+ */
+const OWNER_COUPONS = {};
 
 const SIZE_PRESETS = {
   landscape: [
-    { label: 'Medium (24x18")', priceDiff: 0 },
-    { label: 'Large (36x24")', priceDiff: 1500 },
-    { label: 'Extra Large (48x36")', priceDiff: 3000 }
+    { label: 'Medium (24" × 18")', priceDiff: 0 },
+    { label: 'Large (36" × 24")', priceDiff: 1500 },
+    { label: 'Extra Large (48" × 36")', priceDiff: 3000 }
   ],
   portrait: [
-    { label: 'Medium (18x24")', priceDiff: 0 },
-    { label: 'Large (24x36")', priceDiff: 1500 },
-    { label: 'Extra Large (36x48")', priceDiff: 3000 }
+    { label: 'Medium (18" × 24")', priceDiff: 0 },
+    { label: 'Large (24" × 36")', priceDiff: 1500 },
+    { label: 'Extra Large (36" × 48")', priceDiff: 3000 }
   ],
   square: [
-    { label: 'Medium (24x24")', priceDiff: 0 },
-    { label: 'Large (36x36")', priceDiff: 1500 },
-    { label: 'Extra Large (44x44")', priceDiff: 3000 }
+    { label: 'Medium (24" × 24")', priceDiff: 0 },
+    { label: 'Large (36" × 36")', priceDiff: 1500 },
+    { label: 'Extra Large (44" × 44")', priceDiff: 3000 }
   ]
 };
 
-const FRAME_NAMES = {
-  gold: 'Warm Gold Metallic',
-  black: 'Matte Charcoal Black',
-  walnut: 'Walnut Wood Grain',
-  frameless: 'Frameless Gallery Wrap'
+const CURATED_DEMO_ARTWORKS = [];
+
+const STATE = {
+  catalog: [...CURATED_DEMO_ARTWORKS],
+  filtered: [...CURATED_DEMO_ARTWORKS],
+  activeSection: 'all', // 'all' | 'frames' | 'silver'
+  activeCategory: 'all',
+  searchQuery: '',
+  sortBy: 'price-asc',
+  visibleCount: CONFIG.PAGE_SIZE,
+
+  selectedProduct: null,
+  selection: {
+    sizeIdx: 0,
+    sizeOverride: null, // { label, price } when chosen in Compare Size on Wall modal
+    material: 'canvas',
+    materialPriceDiff: 0,
+    rawSubtotal: 379,
+    mrp: 599,
+    finalPrice: 379,
+    discountAmount: 0
+  },
+
+  orderMode: 'single', // 'single' | 'bulk'
+  checkoutSource: 'single', // 'single' | 'cart' | 'general-bulk'
+  appliedCoupon: null, // { code, type, value, partner, minOrder }
+  couponsMap: { ...OWNER_COUPONS },
+  comboOffers: [], // Loaded automatically from Blogger "OFFERS" page
+  isQrEnabled: false,
+  cart: []
 };
+
+// =============================================================================
+// 2. HELPERS (SLUG, IMAGE OPTIMIZER, ORDER ID, ESCAPE)
+// =============================================================================
+
+function slugify(str) {
+  return String(str || 'artwork')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '') || 'artwork';
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatINR(num) {
+  const n = Math.max(0, Math.round(Number(num) || 0));
+  return `${CONFIG.CURRENCY}${n.toLocaleString('en-IN')}`;
+}
+
+function computeAutoMrp(price) {
+  const p = Math.max(100, Number(price) || 1499);
+  return Math.max(p + 200, Math.round((p * 1.55) / 100) * 100 - 1);
+}
+
+/**
+ * Adds a stable +₹25 to +₹49 psychological charm markup
+ * (e.g. 350 -> 379..399, 550 -> 579..599, 1650 -> 1679..1699).
+ * Uses a deterministic hash from the artwork slug so prices never jump on reload.
+ */
+function applyCharmMarkup(rawPrice, seed = '') {
+  const base = Math.max(100, Math.round(Number(rawPrice) || 350));
+  let h = 0;
+  const s = String(seed || base);
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  const offsets = [29, 35, 39, 45, 49];
+  return base + offsets[Math.abs(h) % offsets.length];
+}
+
+function getOptimizedImageUrl(url, mode = 'thumb') {
+  if (!url) return '';
+  // Local self-hosted images generated by GitHub Actions are already optimized
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    return url;
+  }
+  if (url.includes('googleusercontent.com') || url.includes('bp.blogspot.com')) {
+    if (mode === 'thumb') {
+      return url.replace(/\/(s[0-9]+(-c)?|w[0-9]+(-h[0-9]+)?(-rw|-rj)?)\//, '/w420-rj/');
+    }
+    if (mode === 'view') {
+      return url.replace(/\/(s[0-9]+(-c)?|w[0-9]+(-h[0-9]+)?(-rw|-rj)?)\//, '/w1000-rj/');
+    }
+    return url.replace(/\/(s[0-9]+(-c)?|w[0-9]+(-h[0-9]+)?(-rw|-rj)?)\//, '/s1600/');
+  }
+  return url;
+}
+
+function extractYouTubeEmbedUrl(text) {
+  if (!text) return '';
+  const m = text.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  return m ? `https://www.youtube.com/embed/${m[1]}` : '';
+}
+
+function generateOrderId() {
+  const d = new Date();
+  const yy = String(d.getFullYear()).slice(-2);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `NZ-${yy}${mm}${dd}-${rand}`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toastNotification');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('active');
+  if (showToast._t) clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('active'), 2800);
+}
+
+// Subtle Tactile Web Audio API Sound Engine (Zero external audio files)
+let _audioCtx = null;
+let _soundEnabled = true;
+try {
+  const savedSound = localStorage.getItem('nazara_sound_enabled');
+  if (savedSound !== null) _soundEnabled = savedSound === 'true';
+} catch (e) {}
+
+function _getAudioCtx() {
+  if (!_audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) _audioCtx = new AC();
+  }
+  if (_audioCtx && _audioCtx.state === 'suspended') {
+    _audioCtx.resume().catch(() => {});
+  }
+  return _audioCtx;
+}
+
+const SOUND = {
+  _tone(freqStart, freqEnd, duration, vol = 0.08, type = 'sine') {
+    if (!_soundEnabled) return;
+    try {
+      const ctx = _getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.01);
+    } catch (e) {}
+  },
+  tap() { this._tone(520, 260, 0.045, 0.055, 'sine'); },
+  slide() { this._tone(380, 560, 0.07, 0.045, 'sine'); },
+  pop() { this._tone(600, 180, 0.075, 0.07, 'triangle'); },
+  chime() {
+    this._tone(660, 880, 0.11, 0.065, 'sine');
+    setTimeout(() => this._tone(880, 1046, 0.14, 0.055, 'sine'), 70);
+  },
+  error() { this._tone(240, 160, 0.12, 0.065, 'triangle'); }
+};
+
+// =============================================================================
+// 3. OWNER-CONTROLLED COUPON ENGINE (HARD ₹700 FLOOR RULE)
+// =============================================================================
+
+function calculateCouponDiscount(rawSubtotal, coupon) {
+  const minFloor = CONFIG.MIN_COUPON_FINAL_PRICE;
+  if (!coupon) {
+    return { valid: false, discountAmount: 0, finalPrice: rawSubtotal, capped: false, reason: '' };
+  }
+  if (rawSubtotal <= minFloor) {
+    return {
+      valid: false,
+      discountAmount: 0,
+      finalPrice: rawSubtotal,
+      capped: false,
+      reason: `Coupons are only valid on orders above ${formatINR(minFloor)}.`
+    };
+  }
+  if (coupon.minOrder && rawSubtotal < coupon.minOrder) {
+    return {
+      valid: false,
+      discountAmount: 0,
+      finalPrice: rawSubtotal,
+      capped: false,
+      reason: `This coupon requires a minimum order of ${formatINR(coupon.minOrder)}.`
+    };
+  }
+
+  let discount = coupon.type === 'percent'
+    ? Math.round(rawSubtotal * (Number(coupon.value) / 100))
+    : Math.round(Number(coupon.value) || 0);
+
+  discount = Math.max(0, discount);
+  let capped = false;
+  if (rawSubtotal - discount < minFloor) {
+    discount = rawSubtotal - minFloor;
+    capped = true;
+  }
+
+  return {
+    valid: discount > 0,
+    discountAmount: discount,
+    finalPrice: rawSubtotal - discount,
+    capped,
+    reason: capped ? `Max discount applied — minimum payable is ${formatINR(minFloor)}.` : ''
+  };
+}
+
+function applyCouponCode(rawCode, currentSubtotal, feedbackTarget = 'detail') {
+  const code = String(rawCode || '').trim().toUpperCase();
+  const feedbackEl = document.getElementById(feedbackTarget === 'cart' ? 'cartCouponFeedback' : 'couponFeedback');
+
+  const showFeedback = (msg, kind = 'error') => {
+    if (!feedbackEl) return;
+    feedbackEl.textContent = msg;
+    feedbackEl.className = `coupon-feedback ${kind}`;
+    feedbackEl.style.display = 'block';
+  };
+
+  if (!code) {
+    SOUND.error();
+    showFeedback('Please enter a coupon code.');
+    return false;
+  }
+
+  const matched = STATE.couponsMap[code];
+  if (!matched) {
+    SOUND.error();
+    showFeedback('Invalid or inactive coupon code.');
+    return false;
+  }
+
+  const check = calculateCouponDiscount(currentSubtotal, { code, ...matched });
+  if (!check.valid) {
+    SOUND.error();
+    showFeedback(check.reason || `Minimum order must stay above ${formatINR(CONFIG.MIN_COUPON_FINAL_PRICE)}.`);
+    return false;
+  }
+
+  STATE.appliedCoupon = {
+    code,
+    type: matched.type,
+    value: Number(matched.value) || 0,
+    partner: matched.partner || 'Authorized Partner',
+    minOrder: Number(matched.minOrder) || CONFIG.MIN_COUPON_FINAL_PRICE
+  };
+
+  if (feedbackEl) {
+    if (check.capped) showFeedback(check.reason, 'info');
+    else feedbackEl.style.display = 'none';
+  }
+
+  // Sync both coupon inputs
+  const dInput = document.getElementById('couponCodeInput');
+  const cInput = document.getElementById('cartCouponInput');
+  if (dInput) dInput.value = code;
+  if (cInput) cInput.value = code;
+
+  SOUND.chime();
+  recomputeDetailPrice();
+  updateCartUI();
+  showToast(`Coupon ${code} applied — saved ${formatINR(check.discountAmount)}`);
+  return true;
+}
+
+function removeCoupon() {
+  STATE.appliedCoupon = null;
+  ['couponCodeInput', 'cartCouponInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  ['couponFeedback', 'cartCouponFeedback'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  recomputeDetailPrice();
+  updateCartUI();
+  showToast('Coupon removed');
+}
+
+async function fetchCouponsFromGoogleSheet() {
+  if (!CONFIG.GOOGLE_SHEET_WEBHOOK_URL) return;
+  try {
+    const sep = CONFIG.GOOGLE_SHEET_WEBHOOK_URL.includes('?') ? '&' : '?';
+    const res = await fetch(`${CONFIG.GOOGLE_SHEET_WEBHOOK_URL}${sep}action=coupons`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.ok && data.coupons && typeof data.coupons === 'object') {
+      STATE.couponsMap = { ...OWNER_COUPONS, ...data.coupons };
+    }
+  } catch (e) {
+    // Silent fallback to OWNER_COUPONS
+  }
+}
+
+// =============================================================================
+// 4. GOOGLE SHEET ORDER LOGGER & RETURNING CUSTOMER STORAGE
+// =============================================================================
+
+function loadSavedCustomerInfo() {
+  try {
+    const raw = localStorage.getItem('nazara_cust_info');
+    return raw ? JSON.parse(raw) : { name: '', phone: '', email: '', city: '' };
+  } catch (e) {
+    return { name: '', phone: '', email: '', city: '' };
+  }
+}
+
+function saveCustomerInfo(info) {
+  try {
+    localStorage.setItem('nazara_cust_info', JSON.stringify(info));
+  } catch (e) {}
+}
+
+function getCustomerFormValues(mode = 'single') {
+  if (mode === 'bulk') {
+    return {
+      name: (document.getElementById('bulkNameInput')?.value || '').trim(),
+      phone: (document.getElementById('bulkPhoneInput')?.value || '').trim(),
+      email: (document.getElementById('bulkEmailInput')?.value || '').trim(),
+      city: (document.getElementById('bulkAddressInput')?.value || '').trim()
+    };
+  }
+  return {
+    name: (document.getElementById('custNameInput')?.value || '').trim(),
+    phone: (document.getElementById('custPhoneInput')?.value || '').trim(),
+    email: (document.getElementById('custEmailInput')?.value || '').trim(),
+    city: (document.getElementById('custCityInput')?.value || '').trim()
+  };
+}
+
+function hydrateCustomerInputs() {
+  const saved = loadSavedCustomerInfo();
+  const hasSaved = Boolean(saved.name || saved.phone);
+  const map = {
+    custNameInput: saved.name,
+    custPhoneInput: saved.phone,
+    custEmailInput: saved.email,
+    custCityInput: saved.city,
+    bulkNameInput: saved.name,
+    bulkPhoneInput: saved.phone,
+    bulkEmailInput: saved.email,
+    bulkAddressInput: saved.city
+  };
+  Object.entries(map).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el && val && !el.value) el.value = val;
+  });
+  const hint = document.getElementById('returningHint');
+  if (hint && hasSaved) hint.style.display = 'inline';
+
+  ['custNameInput', 'custPhoneInput', 'custEmailInput', 'custCityInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.addEventListener) {
+      el.addEventListener('input', () => saveCustomerInfo(getCustomerFormValues('single')));
+    }
+  });
+  ['bulkNameInput', 'bulkPhoneInput', 'bulkEmailInput', 'bulkAddressInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.addEventListener) {
+      el.addEventListener('input', () => saveCustomerInfo(getCustomerFormValues('bulk')));
+    }
+  });
+}
+
+function logOrderToGoogleSheet(payload) {
+  // Always save backup record locally
+  try {
+    const prev = JSON.parse(localStorage.getItem('nazara_orders_history') || '[]');
+    prev.unshift({ ...payload, savedAt: new Date().toISOString() });
+    localStorage.setItem('nazara_orders_history', JSON.stringify(prev.slice(0, 50)));
+  } catch (e) {}
+
+  if (!CONFIG.GOOGLE_SHEET_WEBHOOK_URL) return;
+
+  try {
+    const body = JSON.stringify(payload);
+    fetch(CONFIG.GOOGLE_SHEET_WEBHOOK_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      keepalive: true,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+// =============================================================================
+// 5. BLOGGER FEED PARSER (1-IMAGE RULE) + LOCAL CATALOG LOADER
+// =============================================================================
+
+function detectItemSection(title, tags = []) {
+  const hay = `${title || ''} ${(tags || []).join(' ')}`.toLowerCase();
+  if (/(silver[\s-]*plated|\bsilver\b)/.test(hay)) return 'silver';
+  return 'frames';
+}
+
+function generatePermanentSku(entry, section = 'frames', customSku = '', idx = 0) {
+  if (customSku) return customSku.toUpperCase();
+  const prefix = section === 'silver' ? 'NS' : 'NF';
+  const pubRaw = (entry?.published?.$t || entry?.updated?.$t || '');
+  let ddmmyy = '000000';
+  const d = pubRaw ? new Date(pubRaw) : new Date();
+  if (!isNaN(d.getTime())) {
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yy = String(d.getFullYear()).slice(-2);
+    ddmmyy = `${dd}${mm}${yy}`;
+  }
+  const idStr = String(entry?.id?.$t || `${idx}`);
+  const digits = idStr.replace(/\D/g, '');
+  const suffix = digits.length >= 3 ? digits.slice(-3) : String(idx + 1).padStart(3, '0');
+  return `${prefix}-${ddmmyy}-${suffix}`;
+}
+
+function parseBloggerEntry(entry, idx) {
+  let title = (entry.title && entry.title.$t ? entry.title.$t : 'Untitled Artwork').trim();
+  let customSku = '';
+  const skuTitleMatch = title.match(/\[([A-Za-z0-9_-]{3,20})\]\s*$/);
+  if (skuTitleMatch) {
+    customSku = skuTitleMatch[1].trim();
+    title = title.replace(/\s*\[[A-Za-z0-9_-]{3,20}\]\s*$/, '').trim();
+  }
+  const bodyHtml = (entry.content && entry.content.$t) ? entry.content.$t : '';
+  const plainText = bodyHtml.replace(/<[^>]+>/g, '\n').replace(/&nbsp;/gi, ' ').trim();
+
+  // Strictly extract ONLY the 1st image per post
+  let imageUrl = '';
+  const imgMatch = bodyHtml.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (imgMatch && imgMatch[1]) imageUrl = imgMatch[1];
+  if (!imageUrl && entry.media$thumbnail && entry.media$thumbnail.url) {
+    imageUrl = entry.media$thumbnail.url.replace('/s72-c/', '/s1600/');
+  }
+  if (!imageUrl) return null;
+
+  let basePrice = 1499;
+  const tags = [];
+
+  if (entry.category && Array.isArray(entry.category)) {
+    entry.category.forEach(cat => {
+      const term = (cat.term || '').trim();
+      const priceLabelMatch = term.match(/^price[-:\s]?(\d+)/i);
+      if (priceLabelMatch) {
+        basePrice = parseInt(priceLabelMatch[1], 10);
+      } else if (term) {
+        tags.push(term);
+      }
+    });
+  }
+
+  const bodyPriceMatch = plainText.match(/(?:^|\n)\s*(?:price|deal|offer|rate|cost)\s*[:=-]\s*₹?\s*([0-9,]+)/i);
+  if (bodyPriceMatch) {
+    const n = parseInt(bodyPriceMatch[1].replace(/,/g, ''), 10);
+    if (n > 0) basePrice = n;
+  }
+
+  let mrp = computeAutoMrp(basePrice);
+  const mrpMatch = plainText.match(/(?:^|\n)\s*(?:mrp|original|strike|retail)\s*[:=-]\s*₹?\s*([0-9,]+)/i);
+  if (mrpMatch) {
+    const m = parseInt(mrpMatch[1].replace(/,/g, ''), 10);
+    if (m > basePrice) mrp = m;
+  }
+
+  let customSizes = null;
+  const sizesMatch = plainText.match(/(?:sizes?|available sizes?|editions?)\s*[:=-]\s*([^\n\r]+)/i);
+  if (sizesMatch && sizesMatch[1]) {
+    const parsedSizes = [];
+    sizesMatch[1].split(/[|,]/).map(s => s.trim()).filter(Boolean).forEach(part => {
+      const pm = part.match(/^([^:=-]+?)(?:\s*[:=-]\s*₹?\s*([0-9,]+))?$/i);
+      if (pm) {
+        const label = pm[1].trim();
+        const price = pm[2] ? parseInt(pm[2].replace(/,/g, ''), 10) : basePrice;
+        parsedSizes.push({ label, price, mrp: computeAutoMrp(price) });
+      }
+    });
+    if (parsedSizes.length > 0) {
+      customSizes = parsedSizes;
+      basePrice = parsedSizes[0].price;
+      mrp = parsedSizes[0].mrp;
+    }
+  }
+
+  let subtitle = 'Archival Wall Art Edition';
+  const subMatch = plainText.match(/(?:subtitle|edition|medium)\s*[:=-]\s*([^\n\r]+)/i);
+  if (subMatch && subMatch[1]) subtitle = subMatch[1].trim();
+
+  let description = `Curated ${title} artwork crafted for calm Indian living spaces, pooja rooms & thoughtful gifting. Printed with fade-resistant archival inks and shipped insured across India.`;
+  const descMatch = plainText.match(/(?:description|details|about)\s*[:=-]\s*([^\n\r]+)/i);
+  if (descMatch && descMatch[1]) description = descMatch[1].trim();
+
+  let altText = `${title} archival wall art by NAZARA Craft`;
+  const altMatch = plainText.match(/(?:alt|alt text)\s*[:=-]\s*([^\n\r]+)/i);
+  if (altMatch && altMatch[1]) altText = altMatch[1].trim();
+
+  const videoEmbedUrl = extractYouTubeEmbedUrl(bodyHtml);
+
+  let aspectRatio = 'portrait';
+  const wMatch = bodyHtml.match(/data-original-width=["'](\d+)["']/i);
+  const hMatch = bodyHtml.match(/data-original-height=["'](\d+)["']/i);
+  if (wMatch && hMatch) {
+    const ratio = parseInt(wMatch[1], 10) / parseInt(hMatch[1], 10);
+    if (ratio >= 1.15) aspectRatio = 'landscape';
+    else if (ratio <= 0.88) aspectRatio = 'portrait';
+    else aspectRatio = 'square';
+  }
+
+  const finalSlug = slugify(title);
+  const section = detectItemSection(title, tags);
+  const sku = generatePermanentSku(entry, section, customSku, idx);
+  const charmBase = section === 'frames'
+    ? applyCharmMarkup(350, `${finalSlug}-s`)
+    : applyCharmMarkup(basePrice, finalSlug);
+  const charmMrp = section === 'frames'
+    ? computeAutoMrp(charmBase)
+    : (mrp > charmBase ? mrp : computeAutoMrp(charmBase));
+
+  return {
+    id: `blogger-${idx}`,
+    sku,
+    section,
+    slug: finalSlug,
+    title,
+    subtitle,
+    description,
+    altText,
+    basePrice: charmBase,
+    mrp: charmMrp,
+    customSizes,
+    imageUrl,
+    videoEmbedUrl,
+    tags: tags.length ? tags : ['Devotional', 'Fine Art'],
+    aspectRatio,
+    hasStaticPage: false,
+    _charmApplied: true
+  };
+}
+
+function mergeCatalogEntries(primary, secondary) {
+  const seen = new Set();
+  const merged = [];
+  [...primary, ...secondary].forEach(item => {
+    if (!item || !item.title) return;
+    const key = slugify(item.title);
+    if (seen.has(key)) return;
+    seen.add(key);
+    merged.push(item);
+  });
+  return merged;
+}
+
+window.onBloggerDataLoaded = function(json) {
+  try {
+    if (!json || !json.feed || !Array.isArray(json.feed.entry)) return;
+    const parsed = [];
+    json.feed.entry.forEach((entry, idx) => {
+      const item = parseBloggerEntry(entry, idx);
+      if (item) parsed.push(item);
+    });
+    if (parsed.length > 0) {
+      // Keep local static SEO items first (with local nazaaracraft.com/images/ paths), add any brand-new Blogger posts!
+      const hasLocalCatalog = STATE.catalog.some(item => item.hasStaticPage);
+      STATE.catalog = hasLocalCatalog ? mergeCatalogEntries(STATE.catalog, parsed) : parsed;
+      applyFiltersAndRender(false);
+      routeFromHash();
+      console.log(`[NAZAARA] Synced ${STATE.catalog.length} artworks.`);
+    }
+  } catch (err) {
+    console.error('[NAZAARA] Blogger feed parse error:', err);
+  }
+};
+
+async function loadStaticCatalogFirst() {
+  try {
+    const res = await fetch('./data/catalog.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      STATE.catalog = data.map((item, idx) => {
+        const slug = item.slug || slugify(item.title);
+        const section = item.section || detectItemSection(item.title, item.tags);
+        const charmBase = section === 'frames'
+          ? applyCharmMarkup(350, `${slug}-s`)
+          : (item._charmApplied ? item.basePrice : applyCharmMarkup(item.basePrice, slug));
+        const charmMrp = section === 'frames'
+          ? computeAutoMrp(charmBase)
+          : ((item.mrp && item.mrp > charmBase) ? item.mrp : computeAutoMrp(charmBase));
+        const sku = item.sku || generatePermanentSku({ id: { $t: String(idx + 1) }, updated: { $t: item.updatedDate } }, section, '', idx);
+        return {
+          ...item,
+          slug,
+          section,
+          sku,
+          basePrice: charmBase,
+          mrp: charmMrp,
+          hasStaticPage: Boolean(item.hasStaticPage !== false),
+          _charmApplied: true
+        };
+      });
+      applyFiltersAndRender(false);
+      routeFromHash();
+    }
+  } catch (e) {
+    // Fallback quietly to live Blogger feed
+  }
+}
+
+function loadBloggerFeedJsonp() {
+  if (!CONFIG.BLOGGER_URL) return;
+  const script = document.createElement('script');
+  script.src = `${CONFIG.BLOGGER_URL.replace(/\/$/, '')}/feeds/posts/default?alt=json-in-script&callback=onBloggerDataLoaded&max-results=500`;
+  script.async = true;
+  script.onerror = () => console.warn('[NAZAARA] Using cached/local catalog.');
+  document.head.appendChild(script);
+}
+
+// =============================================================================
+// BLOGGER PAGES AUTO-COUPON ENGINE
+// Supports BOTH:
+//   Mode A: One Page titled "COUPONS" containing lines like:
+//           SAVE20: 20% | Partner Name
+//           FLAT300: 300 | Special Offer
+//   Mode B: One Page per coupon (e.g. Page Title "COUPON20", body "20%" or "20")
+// =============================================================================
+
+function parseBloggerPagesCoupons(json) {
+  const entries = json?.feed?.entry;
+  if (!Array.isArray(entries)) return {};
+  const found = {};
+
+  entries.forEach(entry => {
+    const rawTitle = (entry.title?.$t || '').trim();
+    const upperTitle = rawTitle.toUpperCase();
+    const bodyHtml = entry.content?.$t || '';
+    const plain = bodyHtml.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
+
+    if (/^(COUPONS?|PROMO|PROMOS|OFFERS?|DISCOUNTS?)$/.test(upperTitle)) {
+      plain.split(/\r?\n/).forEach(line => {
+        const clean = line.trim();
+        if (!clean) return;
+        const m = clean.match(/^([A-Z0-9_-]{3,24})\s*[:=-]\s*₹?\s*(\d+(?:\.\d+)?)\s*(%)?(?:\s*[|,]\s*(.+))?$/i);
+        if (!m) return;
+        const code = m[1].toUpperCase();
+        const val = Number(m[2]);
+        if (!(val > 0)) return;
+        const isFlat = !m[3] && val > 80;
+        found[code] = {
+          type: isFlat ? 'flat' : 'percent',
+          value: val,
+          partner: (m[4] || `Blogger Page (${code})`).trim(),
+          minOrder: CONFIG.MIN_COUPON_FINAL_PRICE
+        };
+      });
+      return;
+    }
+
+    // Mode B: Dedicated single-coupon page (ignore policy/about pages)
+    if (/^[A-Z0-9_-]{3,24}$/.test(upperTitle) && !/^(ABOUT|CONTACT|PRIVACY|TERMS|SHIPPING|RETURNS?|FAQ|POLICY|HOME)$/.test(upperTitle)) {
+      const valMatch = plain.match(/(?:off|discount|coupon|value)?\s*[:=-]?\s*₹?\s*(\d+(?:\.\d+)?)\s*(%)?/i);
+      if (valMatch) {
+        const val = Number(valMatch[1]);
+        if (val > 0) {
+          const isFlat = !valMatch[2] && val > 80;
+          const partnerMatch = plain.match(/(?:partner|promoter|ref|by)\s*[:=-]\s*([^\n\r]+)/i);
+          found[upperTitle] = {
+            type: isFlat ? 'flat' : 'percent',
+            value: val,
+            partner: partnerMatch ? partnerMatch[1].trim() : `Blogger Page (${upperTitle})`,
+            minOrder: CONFIG.MIN_COUPON_FINAL_PRICE
+          };
+        }
+      }
+    }
+  });
+
+  return found;
+}
+
+function parseBloggerComboOffers(json) {
+  const entries = json?.feed?.entry;
+  if (!Array.isArray(entries)) return [];
+  const offers = [];
+
+  entries.forEach(entry => {
+    const upperTitle = (entry.title?.$t || '').trim().toUpperCase();
+    if (!/^(OFFERS?|COMBOS?|DEALS?|BUNDLE|BUNDLES)$/.test(upperTitle)) return;
+    const bodyHtml = entry.content?.$t || '';
+    const plain = bodyHtml.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
+
+    plain.split(/\r?\n/).forEach(line => {
+      const clean = line.trim();
+      if (!clean) return;
+      // e.g. "BUY 4: 1 FREE" or "BUY 3: 10% OFF" or "BUY 3: 200 OFF"
+      const mFree = clean.match(/buy\s+(\d+)\s*[:=-]\s*(\d+)\s*free/i);
+      if (mFree) {
+        const minQty = parseInt(mFree[1], 10);
+        const freeQty = parseInt(mFree[2], 10);
+        if (minQty >= 2 && freeQty >= 1) {
+          offers.push({ minQty, type: 'free', value: freeQty, label: `Buy ${minQty}, Get ${freeQty} Free` });
+        }
+        return;
+      }
+      const mPct = clean.match(/buy\s+(\d+)\s*[:=-]\s*(\d+(?:\.\d+)?)\s*%/i);
+      if (mPct) {
+        const minQty = parseInt(mPct[1], 10);
+        const pct = Number(mPct[2]);
+        if (minQty >= 2 && pct > 0 && pct <= 80) {
+          offers.push({ minQty, type: 'percent', value: pct, label: `Buy ${minQty}+: ${pct}% OFF` });
+        }
+        return;
+      }
+      const mFlat = clean.match(/buy\s+(\d+)\s*[:=-]\s*₹?\s*(\d+)/i);
+      if (mFlat) {
+        const minQty = parseInt(mFlat[1], 10);
+        const flat = parseInt(mFlat[2], 10);
+        if (minQty >= 2 && flat > 0) {
+          offers.push({ minQty, type: 'flat', value: flat, label: `Buy ${minQty}+: ₹${flat} OFF` });
+        }
+      }
+    });
+  });
+
+  return offers.sort((a, b) => a.minQty - b.minQty);
+}
+
+window.onBloggerPagesLoaded = function(json) {
+  try {
+    const parsed = parseBloggerPagesCoupons(json);
+    if (Object.keys(parsed).length > 0) {
+      STATE.couponsMap = { ...STATE.couponsMap, ...parsed };
+      console.log('[NAZAARA] Loaded coupons from Blogger Pages:', Object.keys(parsed));
+    }
+    const comboOffers = parseBloggerComboOffers(json);
+    if (comboOffers.length > 0) {
+      STATE.comboOffers = comboOffers;
+      updateCartUI();
+      console.log('[NAZAARA] Loaded combo offers from Blogger Pages:', comboOffers);
+    }
+  } catch (e) {
+    console.warn('[NAZAARA] Blogger pages parse warning:', e);
+  }
+};
+
+function loadCouponsFromBloggerPages() {
+  if (!CONFIG.BLOGGER_URL) return;
+  const script = document.createElement('script');
+  script.src = `${CONFIG.BLOGGER_URL.replace(/\/$/, '')}/feeds/pages/default?alt=json-in-script&callback=onBloggerPagesLoaded&max-results=100`;
+  script.async = true;
+  document.head.appendChild(script);
+}
+
+// =============================================================================
+// 6. CATALOG GRID, FUZZY TRANSLITERATION SEARCH & LAZY BATCH RENDERING
+// =============================================================================
+
+function normalizeSearchText(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/aa+/g, 'a')
+    .replace(/ee+/g, 'i')
+    .replace(/ii+/g, 'i')
+    .replace(/oo+/g, 'u')
+    .replace(/uu+/g, 'u')
+    .replace(/kh/g, 'k')
+    .replace(/gh/g, 'g')
+    .replace(/ch/g, 'c')
+    .replace(/bh/g, 'b')
+    .replace(/dh/g, 'd')
+    .replace(/th/g, 't')
+    .replace(/ph/g, 'f')
+    .replace(/sh/g, 's')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function matchesSearchQuery(art, rawQuery) {
+  const qNorm = normalizeSearchText(rawQuery);
+  if (!qNorm) return true;
+  const qCompact = qNorm.replace(/\s+/g, '');
+
+  const haystackRaw = [
+    art.title || '',
+    art.subtitle || '',
+    art.description || '',
+    art.altText || '',
+    ...(art.tags || [])
+  ].join(' ');
+
+  const hNorm = normalizeSearchText(haystackRaw);
+  const hCompact = hNorm.replace(/\s+/g, '');
+
+  if (hNorm.includes(qNorm) || hCompact.includes(qCompact)) return true;
+
+  // Match all words individually (e.g. "kali frame" -> matches "Ma Kaali Glass Frame")
+  const words = qNorm.split(' ').filter(Boolean);
+  return words.every(w => hNorm.includes(w) || hCompact.includes(w));
+}
+
+function applyFiltersAndRender(resetVisible = true) {
+  if (resetVisible) STATE.visibleCount = CONFIG.PAGE_SIZE;
+
+  const q = STATE.searchQuery.trim();
+  const cat = STATE.activeCategory;
+
+  if (document.body && document.body.classList) {
+    document.body.classList.toggle('searching-active', Boolean(q));
+  }
+
+  let list = STATE.catalog.filter(art => {
+    const artSection = art.section || detectItemSection(art.title, art.tags);
+    const matchesSection = STATE.activeSection === 'all' || artSection === STATE.activeSection;
+    const matchesCat = !CONFIG.ENABLE_CATEGORIES || cat === 'all' ||
+      (art.tags || []).some(t => t.toLowerCase().includes(cat.toLowerCase()));
+    return matchesSection && matchesCat && matchesSearchQuery(art, q);
+  });
+
+  if (STATE.sortBy === 'price-asc') {
+    list = [...list].sort((a, b) => a.basePrice - b.basePrice);
+  } else if (STATE.sortBy === 'price-desc') {
+    list = [...list].sort((a, b) => b.basePrice - a.basePrice);
+  }
+
+  STATE.filtered = list;
+  renderCategoryBar();
+  renderCatalogGrid();
+}
+
+function renderCategoryBar() {
+  const bar = document.getElementById('categoryFilterBar');
+  if (!bar) return;
+  if (!CONFIG.ENABLE_CATEGORIES) {
+    bar.style.display = 'none';
+    return;
+  }
+  const tagSet = new Set();
+  STATE.catalog.forEach(a => (a.tags || []).forEach(t => tagSet.add(t)));
+  const tags = ['all', ...Array.from(tagSet).slice(0, 12)];
+  bar.style.display = 'flex';
+  bar.innerHTML = tags.map(t => {
+    const active = STATE.activeCategory === t ? 'active' : '';
+    const label = t === 'all' ? 'All Artworks' : t;
+    return `<button type="button" class="cat-chip ${active}" data-cat="${escapeHtml(t)}">${escapeHtml(label)}</button>`;
+  }).join('');
+  bar.querySelectorAll('.cat-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      STATE.activeCategory = btn.getAttribute('data-cat') || 'all';
+      applyFiltersAndRender(true);
+    });
+  });
+}
+
+function buildProductCardHtml(art) {
+  const offPct = Math.max(5, Math.round(((art.mrp - art.basePrice) / art.mrp) * 100));
+  const thumbUrl = getOptimizedImageUrl(art.imageUrl, 'thumb');
+  return `
+    <article class="product-card" data-slug="${escapeHtml(art.slug)}" tabindex="0" role="button" aria-label="View ${escapeHtml(art.title)}">
+      <div class="product-card-img-wrap">
+        <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(art.altText || art.title)}" loading="lazy" decoding="async">
+      </div>
+      <div class="product-card-body minimal-price-only">
+        <div class="product-card-price-row">
+          <span class="card-deal-price">${formatINR(art.basePrice)}</span>
+          <span class="card-mrp-price">${formatINR(art.mrp)}</span>
+          <span class="card-off-tag">${offPct}% OFF</span>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function bindCardClicks(container) {
+  if (!container) return;
+  container.querySelectorAll('.product-card').forEach(card => {
+    const open = () => {
+      SOUND.tap();
+      const slug = card.getAttribute('data-slug');
+      openProductBySlug(slug);
+    };
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        open();
+      }
+    });
+  });
+}
+
+function renderCatalogGrid() {
+  const grid = document.getElementById('catalogGrid');
+  const countText = document.getElementById('catalogCountText');
+  const loadMoreWrap = document.getElementById('loadMoreWrap');
+  if (!grid) return;
+
+  const total = STATE.filtered.length;
+  if (countText) {
+    countText.textContent = total === 1 ? '1 Artwork' : `${total} Artworks`;
+  }
+
+  if (total === 0) {
+    const isEmptyCatalog = STATE.catalog.length === 0 && !STATE.searchQuery.trim();
+    grid.innerHTML = isEmptyCatalog
+      ? `<div class="empty-state-box"><h3>Fresh collection loading...</h3><p>Publish artworks on Blogger to show them here automatically.</p></div>`
+      : `<div class="empty-state-box"><h3>No artworks found</h3><p>Try searching another name like "Hanuman", "Krishna", or "Durga Mata".</p></div>`;
+    if (loadMoreWrap) loadMoreWrap.style.display = 'none';
+    return;
+  }
+
+  const slice = STATE.filtered.slice(0, STATE.visibleCount);
+  grid.innerHTML = slice.map(buildProductCardHtml).join('');
+  bindCardClicks(grid);
+
+  if (loadMoreWrap) {
+    loadMoreWrap.style.display = STATE.visibleCount < total ? 'flex' : 'none';
+  }
+}
+
+// =============================================================================
+// 7. PRODUCT DETAIL VIEW, SINGLE/BULK SWITCH & SIMILAR RECOMMENDATIONS
+// =============================================================================
 
 function getSelectedSizeObj(art) {
   if (art && art.customSizes && art.customSizes.length > 0) {
     const idx = Math.min(STATE.selection.sizeIdx, art.customSizes.length - 1);
     return art.customSizes[idx] || art.customSizes[0];
   }
-  const sizes = SIZE_PRESETS[art ? art.aspectRatio : 'portrait'] || SIZE_PRESETS.portrait;
-  const idx = Math.min(STATE.selection.sizeIdx, sizes.length - 1);
-  return sizes[idx] || sizes[0];
+  const presets = SIZE_PRESETS[art?.aspectRatio || 'portrait'] || SIZE_PRESETS.portrait;
+  const idx = Math.min(STATE.selection.sizeIdx, presets.length - 1);
+  return presets[idx] || presets[0];
 }
 
-function populateCustomizationPanel(artwork) {
-  if (!artwork) return;
+function openProductBySlug(slug, updateHash = true) {
+  const art = STATE.catalog.find(a => a.slug === slug);
+  if (!art) return;
 
-  document.getElementById('viewingTitle').textContent = artwork.title;
-  document.getElementById('viewingSubtitle').textContent = artwork.subtitle || 'Original Museum Archival Print';
+  STATE.selectedProduct = art;
+  STATE.selection.sizeIdx = 0;
+  STATE.selection.sizeOverride = null;
+  STATE.selection.material = 'canvas';
+  STATE.selection.materialPriceDiff = 0;
 
-  const aspectLabel = artwork.aspectRatio.charAt(0).toUpperCase() + artwork.aspectRatio.slice(1);
-  const ratioStr = artwork.aspectRatio === 'landscape' ? '4:3' : (artwork.aspectRatio === 'square' ? '1:1' : '3:4');
-  document.getElementById('viewingOrientationBadge').textContent = `${aspectLabel} (${ratioStr})`;
-  document.getElementById('viewingCategoryBadge').textContent = artwork.tags[0] || 'Fine Art';
-
-  const sizeGrid = document.getElementById('sizeOptionsGrid');
-  sizeGrid.innerHTML = '';
-
-  if (artwork.customSizes && artwork.customSizes.length > 0) {
-    // Specific custom sizes defined on Blogger
-    artwork.customSizes.forEach((s, idx) => {
-      const isSelected = (idx === Math.min(STATE.selection.sizeIdx, artwork.customSizes.length - 1));
-      const btn = document.createElement('button');
-      btn.className = `size-btn ${isSelected ? 'active' : ''}`;
-      btn.setAttribute('data-size-idx', idx);
-      if (btn.dataset) btn.dataset.sizeIdx = idx;
-      btn.innerHTML = `
-        <span class="size-title">${s.label}</span>
-        <span class="size-price-diff">${CONFIG.CURRENCY}${s.price.toLocaleString('en-IN')}</span>
-      `;
-
-      btn.addEventListener('click', () => {
-        SOUND.tap();
-        HAPTIC.tap();
-        sizeGrid.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        STATE.selection.sizeIdx = idx;
-        recomputePrice();
-      });
-
-      sizeGrid.appendChild(btn);
-    });
-  } else {
-    // Architectural sizing presets
-    const sizes = SIZE_PRESETS[artwork.aspectRatio] || SIZE_PRESETS.portrait;
-    sizes.forEach((s, idx) => {
-      const isSelected = (idx === Math.min(STATE.selection.sizeIdx, sizes.length - 1));
-      const btn = document.createElement('button');
-      btn.className = `size-btn ${isSelected ? 'active' : ''}`;
-      btn.setAttribute('data-size-idx', idx);
-      if (btn.dataset) btn.dataset.sizeIdx = idx;
-      btn.innerHTML = `
-        <span class="size-title">${s.label}</span>
-        <span class="size-price-diff">${s.priceDiff === 0 ? 'Base Price' : `+${CONFIG.CURRENCY}${s.priceDiff.toLocaleString('en-IN')}`}</span>
-      `;
-
-      btn.addEventListener('click', () => {
-        SOUND.tap();
-        HAPTIC.tap();
-        sizeGrid.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        STATE.selection.sizeIdx = idx;
-        recomputePrice();
-      });
-
-      sizeGrid.appendChild(btn);
-    });
+  if (updateHash) {
+    history.pushState(null, '', `#art=${encodeURIComponent(art.slug)}`);
   }
 
-  recomputePrice();
-}
+  document.getElementById('catalogView').style.display = 'none';
+  document.getElementById('productView').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 
-function recomputePrice() {
-  const artwork = STATE.catalog[STATE.currentIndex];
-  if (!artwork) return;
+  const img = document.getElementById('detailArtworkImg');
+  img.src = getOptimizedImageUrl(art.imageUrl, 'view');
+  img.alt = art.altText || art.title;
 
-  let rawSubtotal = 0;
-  let mrp = 0;
+  document.getElementById('breadcrumbTitle').textContent = art.title;
+  document.getElementById('detailTitle').textContent = art.title;
+  document.getElementById('detailSubtitle').textContent = art.subtitle || 'Archival Wall Art Edition';
+  document.getElementById('detailDescription').textContent = art.description || '';
+  const skuEl = document.getElementById('detailSkuTag');
+  if (skuEl) skuEl.textContent = art.sku || 'NF-000';
 
-  if (artwork.customSizes && artwork.customSizes.length > 0) {
-    const sObj = getSelectedSizeObj(artwork);
-    rawSubtotal = sObj.price + STATE.selection.materialPriceDiff;
-    mrp = sObj.mrp || (Math.round((sObj.price * 1.55) / 100) * 100 - 1);
-  } else {
-    const sizes = SIZE_PRESETS[artwork.aspectRatio] || SIZE_PRESETS.portrait;
-    const sObj = sizes[Math.min(STATE.selection.sizeIdx, sizes.length - 1)] || sizes[0];
-    rawSubtotal = artwork.basePrice + sObj.priceDiff + STATE.selection.materialPriceDiff;
-    mrp = (artwork.mrp ? (artwork.mrp + sObj.priceDiff) : (Math.round((rawSubtotal * 1.55) / 100) * 100 - 1));
+  // Show "Compare Size on Wall" ONLY for Wall Frames (hidden for Silver-Plated items)
+  const artSection = art.section || detectItemSection(art.title, art.tags);
+  const sizeGuide = document.getElementById('sizeGuideNote');
+  if (sizeGuide) sizeGuide.style.display = artSection === 'silver' ? 'none' : 'block';
+  if (artSection !== 'silver') {
+    const pS = applyCharmMarkup(350, `${art.slug}-s`);
+    const pM = applyCharmMarkup(550, `${art.slug}-m`);
+    const pL = applyCharmMarkup(1650, `${art.slug}-l`);
+    const elS = document.getElementById('guidePriceSmall');
+    const elM = document.getElementById('guidePriceMedium');
+    const elL = document.getElementById('guidePriceLarge');
+    if (elS) elS.textContent = formatINR(pS);
+    if (elM) elM.textContent = formatINR(pM);
+    if (elL) elL.textContent = formatINR(pL);
   }
+  const badge = document.getElementById('selectedSizeBadge');
+  if (badge) badge.style.display = 'none';
 
-  // Calculate Coupon Discount if applied
-  let couponDiscount = 0;
-  if (STATE.appliedCoupon) {
-    const c = STATE.appliedCoupon;
-    if (c.minOrder && rawSubtotal < c.minOrder) {
-      couponDiscount = 0;
-    } else if (c.type === 'percent') {
-      couponDiscount = Math.round(rawSubtotal * (c.value / 100));
+  // Shareable SEO static page link if generated
+  const seoWrap = document.getElementById('seoPermalinkWrap');
+  const seoLink = document.getElementById('seoPermalink');
+  if (seoWrap && seoLink) {
+    if (art.hasStaticPage) {
+      seoLink.href = `art/${art.slug}.html`;
+      seoWrap.style.display = 'inline';
     } else {
-      couponDiscount = Math.min(rawSubtotal, c.value);
+      seoWrap.style.display = 'none';
     }
-    c.discountAmount = couponDiscount;
   }
 
-  const finalPrice = Math.max(0, rawSubtotal - couponDiscount);
+  // Optional Video embed
+  const videoSec = document.getElementById('productVideoSection');
+  const videoWrap = document.getElementById('productVideoWrap');
+  if (videoSec && videoWrap) {
+    if (art.videoEmbedUrl) {
+      videoWrap.innerHTML = `<iframe src="${escapeHtml(art.videoEmbedUrl)}" title="${escapeHtml(art.title)} video" loading="lazy" allowfullscreen></iframe>`;
+      videoSec.style.display = 'block';
+    } else {
+      videoWrap.innerHTML = '';
+      videoSec.style.display = 'none';
+    }
+  }
+
+  renderSizeOptions(art);
+
+  // Reset material buttons
+  document.querySelectorAll('#materialOptionsRow .material-pill').forEach((btn, i) => {
+    btn.classList.toggle('active', i === 0);
+  });
+
+  setOrderMode('single');
+  recomputeDetailPrice();
+  renderSimilarProducts(art);
+}
+
+function showCatalogView(updateHash = true) {
+  STATE.selectedProduct = null;
+  document.getElementById('productView').style.display = 'none';
+  document.getElementById('catalogView').style.display = 'block';
+  if (updateHash && location.hash.startsWith('#art=')) {
+    history.pushState(null, '', '#catalog');
+  }
+}
+
+function renderSizeOptions(art) {
+  const grid = document.getElementById('sizeOptionsGrid');
+  if (!grid) return;
+
+  const list = (art.customSizes && art.customSizes.length > 0)
+    ? art.customSizes.map(s => ({ label: s.label, meta: formatINR(s.price) }))
+    : (SIZE_PRESETS[art.aspectRatio] || SIZE_PRESETS.portrait).map(s => ({
+        label: s.label,
+        meta: s.priceDiff === 0 ? 'Base Price' : `+${formatINR(s.priceDiff)}`
+      }));
+
+  grid.innerHTML = list.map((s, idx) => `
+    <button type="button" class="size-btn ${idx === 0 ? 'active' : ''}" data-size-idx="${idx}">
+      <span class="size-title">${escapeHtml(s.label)}</span>
+      <span class="size-price-diff">${escapeHtml(s.meta)}</span>
+    </button>
+  `).join('');
+
+  grid.querySelectorAll('.size-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      SOUND.tap();
+      grid.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      STATE.selection.sizeIdx = parseInt(btn.getAttribute('data-size-idx'), 10) || 0;
+      recomputeDetailPrice();
+    });
+  });
+}
+
+function recomputeDetailPrice() {
+  const art = STATE.selectedProduct;
+  if (!art) return;
+
+  const baseForCalc = STATE.selection.sizeOverride ? STATE.selection.sizeOverride.price : art.basePrice;
+  const rawSubtotal = Math.max(100, baseForCalc + STATE.selection.materialPriceDiff);
+  const mrp = (!STATE.selection.sizeOverride && art.mrp && art.mrp > rawSubtotal) ? art.mrp : computeAutoMrp(rawSubtotal);
+
+  let discountAmount = 0;
+  const appliedBar = document.getElementById('couponAppliedBar');
+  const appliedText = document.getElementById('couponAppliedText');
+
+  if (STATE.appliedCoupon) {
+    const res = calculateCouponDiscount(rawSubtotal, STATE.appliedCoupon);
+    if (res.valid) {
+      discountAmount = res.discountAmount;
+      if (appliedBar) appliedBar.style.display = 'flex';
+      if (appliedText) {
+        const capNote = res.capped ? ' (min ₹700 cap)' : '';
+        appliedText.textContent = `${STATE.appliedCoupon.code}: −${formatINR(discountAmount)}${capNote}`;
+      }
+    } else {
+      if (appliedBar) appliedBar.style.display = 'none';
+    }
+  } else if (appliedBar) {
+    appliedBar.style.display = 'none';
+  }
+
+  const finalPrice = Math.max(0, rawSubtotal - discountAmount);
+  const offPct = Math.max(5, Math.round(((mrp - finalPrice) / mrp) * 100));
+
   STATE.selection.rawSubtotal = rawSubtotal;
   STATE.selection.mrp = mrp;
-  STATE.selection.computedPrice = finalPrice;
+  STATE.selection.discountAmount = discountAmount;
+  STATE.selection.finalPrice = finalPrice;
 
-  // Update Live Price Readouts
-  const livePriceEl = document.getElementById('viewingLivePrice');
-  const liveMrpEl = document.getElementById('viewingLiveMrp');
-  const discountBadgeEl = document.getElementById('viewingDiscountBadge');
-  const savingsTextEl = document.getElementById('viewingSavingsText');
-  const dockArtPrice = document.getElementById('dockArtPrice');
-  const dockArtMrp = document.getElementById('dockArtMrp');
-  const upiPayableEl = document.getElementById('upiPayableAmount');
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setTxt('detailLivePrice', formatINR(finalPrice));
+  setTxt('detailLiveMrp', formatINR(mrp));
+  setTxt('detailDiscountBadge', `${offPct}% OFF`);
+  setTxt('detailSavingsText', `You save ${formatINR(mrp - finalPrice)} • Free insured shipping`);
 
-  if (livePriceEl) livePriceEl.textContent = `${CONFIG.CURRENCY}${finalPrice.toLocaleString('en-IN')}`;
-  if (liveMrpEl) liveMrpEl.textContent = `${CONFIG.CURRENCY}${mrp.toLocaleString('en-IN')}`;
-  
-  const discountPercent = Math.max(5, Math.round(((mrp - finalPrice) / mrp) * 100));
-  if (discountBadgeEl) discountBadgeEl.textContent = `${discountPercent}% OFF`;
-  if (savingsTextEl) savingsTextEl.textContent = `You save ${CONFIG.CURRENCY}${(mrp - finalPrice).toLocaleString('en-IN')} on this archival edition`;
-
-  if (dockArtPrice) dockArtPrice.textContent = `${CONFIG.CURRENCY}${finalPrice.toLocaleString('en-IN')}`;
-  if (dockArtMrp) dockArtMrp.textContent = `${CONFIG.CURRENCY}${mrp.toLocaleString('en-IN')}`;
-  if (upiPayableEl) upiPayableEl.textContent = `${CONFIG.CURRENCY}${finalPrice.toLocaleString('en-IN')}`;
-
-  if (STATE.isQrPaymentSelected && typeof updateUpiQr === 'function') {
-    updateUpiQr(finalPrice);
+  if (STATE.checkoutSource !== 'cart') {
+    setTxt('upiPayableAmount', formatINR(finalPrice));
+    if (STATE.isQrEnabled) updateUpiQr(finalPrice);
+    if (typeof updateCheckoutSummary === 'function') updateCheckoutSummary();
   }
 }
 
-function openCustomizationPanel(e) {
-  if (e) {
-    e.stopPropagation();
-    if (e.cancelable) e.preventDefault();
-  }
-  const panel = document.getElementById('panelNowViewing');
-  if (panel) {
-    panel.classList.add('expanded');
-    document.body.classList.add('panel-sheet-open');
-  }
+function renderSimilarProducts(currentArt) {
+  const grid = document.getElementById('similarProductsGrid');
+  if (!grid) return;
+  const curSection = currentArt.section || detectItemSection(currentArt.title, currentArt.tags);
+  const curTags = new Set((currentArt.tags || []).map(t => String(t).toLowerCase()));
+
+  // Buyer psychology: show same section + shared deity/theme tags first, ordered affordable -> higher (no sticker shock!)
+  const ranked = STATE.catalog
+    .filter(a => a.slug !== currentArt.slug)
+    .map(a => {
+      const aSec = a.section || detectItemSection(a.title, a.tags);
+      const sameSection = aSec === curSection ? 2 : 0;
+      const tagOverlap = (a.tags || []).some(t => curTags.has(String(t).toLowerCase())) ? 1 : 0;
+      return { art: a, score: sameSection + tagOverlap };
+    })
+    .sort((x, y) => {
+      if (y.score !== x.score) return y.score - x.score;
+      return x.art.basePrice - y.art.basePrice;
+    })
+    .map(x => x.art);
+
+  const picked = ranked.slice(0, 12);
+  grid.innerHTML = picked.length
+    ? picked.map(buildProductCardHtml).join('')
+    : '<p class="card-sub-meta">More devotional editions coming soon.</p>';
+  bindCardClicks(grid);
+  if (typeof grid.scrollLeft === 'number') grid.scrollLeft = 0;
 }
 
-function initCustomizerControls() {
-  const expandBtn = document.getElementById('btnDockCustomize') || document.getElementById('btnExpandCustomize');
-  const closeBtn = document.getElementById('panelCloseMobile');
-  const dragHandle = document.getElementById('panelDragHandle');
-
-  if (expandBtn) {
-    expandBtn.addEventListener('click', openCustomizationPanel);
-    expandBtn.addEventListener('touchend', openCustomizationPanel);
-  }
-
-  if (closeBtn) {
-    closeBtn.addEventListener('click', closeCustomizationPanel);
-    closeBtn.addEventListener('touchend', closeCustomizationPanel);
-  }
-
-  if (dragHandle) {
-    dragHandle.addEventListener('click', closeCustomizationPanel);
-    dragHandle.addEventListener('touchend', closeCustomizationPanel);
-  }
-
-  // Materials Selector
-  const materialPills = document.querySelectorAll('.material-pill');
-  materialPills.forEach(pill => {
-    pill.addEventListener('click', () => {
-      SOUND.tap();
-      HAPTIC.tap();
-      materialPills.forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      STATE.selection.material = pill.dataset.material;
-      STATE.selection.materialPriceDiff = parseInt(pill.dataset.diff, 10) || 0;
-      recomputePrice();
-    });
-  });
-
-  // Add to Cart Action
-  const btnAddToCart = document.getElementById('btnPanelAddToCart');
-  if (btnAddToCart) {
-    btnAddToCart.addEventListener('click', () => {
-      SOUND.chime();
-      HAPTIC.success();
-      const art = STATE.catalog[STATE.currentIndex];
-      if (!art) return;
-
-      const sizeObj = getSelectedSizeObj(art);
-
-      addToCart({
-        id: `${art.id}-${STATE.selection.sizeIdx}-${STATE.selection.material}`,
-        title: art.title,
-        imageUrl: art.imageUrl,
-        sizeLabel: sizeObj.label,
-        material: STATE.selection.material.toUpperCase(),
-        mrp: STATE.selection.mrp || (sObj.mrp || Math.round((sObj.price * 1.55) / 100) * 100 - 1),
-        price: STATE.selection.rawSubtotal || sObj.price,
-        qty: 1
-      });
-    });
-  }
-
-  // Buy Now on WhatsApp Action (Direct high-definition photo link + specs)
-  const btnBuyNow = document.getElementById('btnPanelBuyNow');
-  if (btnBuyNow) {
-    btnBuyNow.addEventListener('click', () => {
-      SOUND.chime();
-      HAPTIC.success();
-      const art = STATE.catalog[STATE.currentIndex];
-      if (!art) return;
-
-      const sizeObj = getSelectedSizeObj(art);
-
-      const singleItem = {
-        title: art.title,
-        sizeLabel: sizeObj.label,
-        material: STATE.selection.material.toUpperCase(),
-        mrp: STATE.selection.mrp,
-        price: STATE.selection.rawSubtotal || sObj.price,
-        imageUrl: getOptimizedImageUrl(art.imageUrl, 'hd'),
-        qty: 1
-      };
-
-      triggerWhatsAppCheckout([singleItem], STATE.selection.computedPrice);
-    });
-  }
-
-  // Fullscreen Solo View Button
-  const btnToggleZoom = document.getElementById('btnToggleZoom');
-  if (btnToggleZoom) {
-    btnToggleZoom.addEventListener('click', () => {
-      closeCustomizationPanel();
-      openFullscreenModal();
-    });
-  }
-
-  // Share Artwork Button
-  document.getElementById('btnShareArtwork').addEventListener('click', () => {
-    const art = STATE.catalog[STATE.currentIndex];
-    if (!art) return;
-
-    const shareData = {
-      title: `${CONFIG.BRAND_NAME}: ${art.title}`,
-      text: `Check out this painting "${art.title}" from ${CONFIG.BRAND_NAME} Art Gallery!`,
-      url: window.location.href
-    };
-
-    if (navigator.share) {
-      navigator.share(shareData).catch(() => {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href).then(() => {
-        showToast('Link copied to clipboard!');
-      });
-    } else {
-      showToast('Link ready!');
-    }
-  });
+function setOrderMode(mode) {
+  STATE.orderMode = mode === 'bulk' ? 'bulk' : 'single';
+  SOUND.tap();
+  const isBulk = STATE.orderMode === 'bulk';
+  document.getElementById('tabSingleOrder').classList.toggle('active', !isBulk);
+  document.getElementById('tabSingleOrder').setAttribute('aria-selected', String(!isBulk));
+  document.getElementById('tabBulkOrder').classList.toggle('active', isBulk);
+  document.getElementById('tabBulkOrder').setAttribute('aria-selected', String(isBulk));
+  document.getElementById('singleOrderPane').style.display = isBulk ? 'none' : 'flex';
+  document.getElementById('bulkOrderPane').style.display = isBulk ? 'flex' : 'none';
 }
 
-function closeCustomizationPanel() {
-  const panel = document.getElementById('panelNowViewing');
-  if (panel) {
-    panel.classList.remove('expanded');
-    document.body.classList.remove('panel-sheet-open');
+function updateUpiQr(amount) {
+  const img = document.getElementById('upiQrImage');
+  const amtEl = document.getElementById('upiPayableAmount');
+  const appLink = document.getElementById('upiPayAppLink');
+  const rounded = Math.max(1, Math.round(Number(amount) || 0));
+  if (amtEl) amtEl.textContent = formatINR(rounded);
+  if (img && (!img.src || !img.src.includes('payment-qr.jpg'))) {
+    img.src = CONFIG.QR_IMAGE_URL;
   }
+  const upiUri = `upi://pay?pa=${CONFIG.UPI_VPA}&am=${rounded}&cu=INR&tn=${encodeURIComponent('NAZAARA Craft')}`;
+  if (appLink) appLink.href = upiUri;
 }
 
 // =============================================================================
-// 11. SHOPPING CART SYSTEM & WHATSAPP CHECKOUT
+// 8. CART ENGINE
 // =============================================================================
 
-function initCartSystem() {
+function loadCart() {
   try {
-    const saved = localStorage.getItem('nazara_cart_items');
-    if (saved) {
-      STATE.cart = JSON.parse(saved);
-      updateCartUI();
-    }
+    const raw = localStorage.getItem('nazara_cart_v2');
+    STATE.cart = raw ? JSON.parse(raw) : [];
   } catch (e) {
-    console.warn('[NAZARA] localStorage notice:', e);
-  }
-
-  // Cart Drawer open/close triggers
-  document.getElementById('cartTrigger').addEventListener('click', openCartDrawer);
-  document.getElementById('cartDrawerClose').addEventListener('click', closeCartDrawer);
-  document.getElementById('cartOverlay').addEventListener('click', closeCartDrawer);
-
-  // Clear Cart
-  document.getElementById('btnClearCart').addEventListener('click', () => {
     STATE.cart = [];
-    saveCart();
-    updateCartUI();
-    showToast('Cart cleared');
-  });
-
-  // Checkout Entire Cart on WhatsApp
-  document.getElementById('btnCheckoutWhatsApp').addEventListener('click', () => {
-    if (!STATE.cart.length) {
-      showToast('Your cart is empty!');
-      return;
-    }
-    const rawSubtotal = STATE.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-    let couponDiscount = 0;
-    if (STATE.appliedCoupon && rawSubtotal > 0) {
-      const c = STATE.appliedCoupon;
-      if (c.minOrder && rawSubtotal < c.minOrder) {
-        couponDiscount = 0;
-      } else if (c.type === 'percent') {
-        couponDiscount = Math.round(rawSubtotal * (c.value / 100));
-      } else {
-        couponDiscount = Math.min(rawSubtotal, c.value);
-      }
-      STATE.appliedCoupon.discountAmount = couponDiscount;
-    }
-    const finalTotal = Math.max(0, rawSubtotal - couponDiscount);
-    triggerWhatsAppCheckout(STATE.cart, finalTotal);
-  });
-}
-
-function openCartDrawer() {
-  document.getElementById('cartDrawer').classList.add('active');
-  document.getElementById('cartOverlay').classList.add('active');
-  updateCartUI();
-}
-
-function closeCartDrawer() {
-  document.getElementById('cartDrawer').classList.remove('active');
-  document.getElementById('cartOverlay').classList.remove('active');
-}
-
-function addToCart(item) {
-  const existing = STATE.cart.find(i => i.id === item.id);
-  if (existing) {
-    existing.qty += 1;
-  } else {
-    STATE.cart.push(item);
   }
-
-  saveCart();
-  updateCartUI();
-  showToast(`Added "${item.title}" to Cart`);
-
-  // Pop animation on cart badge
-  const badge = document.getElementById('cartCountBadge');
-  badge.style.transform = 'scale(1.35)';
-  setTimeout(() => badge.style.transform = 'scale(1)', 220);
 }
 
 function saveCart() {
   try {
-    localStorage.setItem('nazara_cart_items', JSON.stringify(STATE.cart));
-  } catch (e) {
-    console.warn('[NAZARA] localStorage write notice:', e);
+    localStorage.setItem('nazara_cart_v2', JSON.stringify(STATE.cart));
+  } catch (e) {}
+}
+
+function addCurrentProductToCart() {
+  const art = STATE.selectedProduct;
+  if (!art) return;
+  const matLabel = STATE.selection.material === 'paper' ? 'Archival Matte Print' : 'Standard / Canvas Edition';
+  const sizeLabel = STATE.selection.sizeOverride ? STATE.selection.sizeOverride.label : '';
+  const unitPrice = STATE.selection.rawSubtotal;
+  const unitMrp = STATE.selection.mrp;
+
+  const existing = STATE.cart.find(
+    i => i.slug === art.slug && i.material === matLabel && (i.sizeLabel || '') === sizeLabel
+  );
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    STATE.cart.push({
+      slug: art.slug,
+      sku: art.sku || '',
+      title: art.title,
+      sizeLabel,
+      material: matLabel,
+      price: unitPrice,
+      mrp: unitMrp,
+      imageUrl: getOptimizedImageUrl(art.imageUrl, 'thumb'),
+      qty: 1
+    });
   }
+  saveCart();
+  updateCartUI();
+  SOUND.chime();
+  const btn = document.getElementById('btnAddToCart');
+  if (btn) {
+    const oldTxt = btn.textContent;
+    btn.textContent = 'Added ✓';
+    setTimeout(() => { btn.textContent = oldTxt; }, 1200);
+  }
+  showToast(`Added "${art.title}" to cart — tap Cart to checkout`);
+}
+
+function computeBestComboOffer(cartItems, rawSubtotal) {
+  const offers = STATE.comboOffers || [];
+  if (!offers.length || !cartItems.length || rawSubtotal <= 0) {
+    return { applied: null, discountAmount: 0, nextNudge: '' };
+  }
+  const totalQty = cartItems.reduce((s, i) => s + (i.qty || 0), 0);
+  const unitPrices = [];
+  cartItems.forEach(i => {
+    for (let k = 0; k < (i.qty || 0); k++) unitPrices.push(Number(i.price) || 0);
+  });
+  unitPrices.sort((a, b) => a - b);
+
+  let best = null;
+  let bestDisc = 0;
+  offers.forEach(o => {
+    if (totalQty < o.minQty) return;
+    let d = 0;
+    if (o.type === 'free') {
+      const freeCount = Math.min(o.value, unitPrices.length - 1);
+      for (let k = 0; k < freeCount; k++) d += unitPrices[k];
+    } else if (o.type === 'percent') {
+      d = Math.round(rawSubtotal * (o.value / 100));
+    } else if (o.type === 'flat') {
+      d = Math.round(o.value);
+    }
+    if (rawSubtotal - d < CONFIG.MIN_COUPON_FINAL_PRICE) {
+      d = Math.max(0, rawSubtotal - CONFIG.MIN_COUPON_FINAL_PRICE);
+    }
+    if (d > bestDisc) {
+      bestDisc = d;
+      best = o;
+    }
+  });
+
+  // Next unlock nudge for higher AOV
+  const upcoming = offers.find(o => o.minQty > totalQty);
+  const nextNudge = upcoming
+    ? `Add ${upcoming.minQty - totalQty} more item${upcoming.minQty - totalQty > 1 ? 's' : ''} to unlock ${upcoming.label}!`
+    : '';
+
+  return { applied: best, discountAmount: bestDisc, nextNudge };
+}
+
+function getCartTotals() {
+  const totalMrp = STATE.cart.reduce((s, i) => s + (i.mrp || computeAutoMrp(i.price)) * i.qty, 0);
+  const rawSubtotal = STATE.cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+  const combo = computeBestComboOffer(STATE.cart, rawSubtotal);
+  const afterCombo = Math.max(0, rawSubtotal - combo.discountAmount);
+
+  let discountAmount = 0;
+  let couponRes = { valid: false, capped: false, reason: '' };
+  if (STATE.appliedCoupon && afterCombo > 0) {
+    couponRes = calculateCouponDiscount(afterCombo, STATE.appliedCoupon);
+    if (couponRes.valid) discountAmount = couponRes.discountAmount;
+  }
+
+  return {
+    totalMrp,
+    rawSubtotal,
+    offerLabel: combo.applied ? combo.applied.label : '',
+    offerDiscount: combo.discountAmount,
+    offerNudge: combo.nextNudge,
+    discountAmount,
+    finalPayable: Math.max(0, afterCombo - discountAmount),
+    couponValid: couponRes.valid,
+    couponCapped: couponRes.capped
+  };
 }
 
 function updateCartUI() {
+  const count = STATE.cart.reduce((s, i) => s + i.qty, 0);
+  const badge = document.getElementById('cartCountBadge');
+  if (badge) badge.textContent = String(count);
+
   const container = document.getElementById('cartItemsContainer');
-  const countBadge = document.getElementById('cartCountBadge');
-  const subtotalEl = document.getElementById('cartSubtotal');
-  const totalEl = document.getElementById('cartTotalPayable');
-  const originalMrpEl = document.getElementById('cartOriginalMrpTotal');
-  const discountLine = document.getElementById('cartDiscountLine');
-  const discountAmountEl = document.getElementById('cartDiscountAmount');
-  const savingsBanner = document.getElementById('cartSavingsBanner');
-  const savingsTextEl = document.getElementById('cartTotalSavingsText');
-  const couponBadge = document.getElementById('cartCouponBadge');
-  const couponBadgeText = document.getElementById('cartCouponBadgeText');
+  if (!container) return;
 
-  const totalCount = STATE.cart.reduce((sum, item) => sum + item.qty, 0);
-  const rawSubtotal = STATE.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-  const totalMrp = STATE.cart.reduce((sum, item) => {
-    const itemMrp = item.mrp || Math.round((item.price * 1.55) / 100) * 100 - 1;
-    return sum + (itemMrp * item.qty);
-  }, 0);
-
-  let couponDiscount = 0;
-  if (STATE.appliedCoupon && rawSubtotal > 0) {
-    const c = STATE.appliedCoupon;
-    if (c.minOrder && rawSubtotal < c.minOrder) {
-      couponDiscount = 0;
-    } else if (c.type === 'percent') {
-      couponDiscount = Math.round(rawSubtotal * (c.value / 100));
-    } else {
-      couponDiscount = Math.min(rawSubtotal, c.value);
-    }
-    c.discountAmount = couponDiscount;
-  }
-
-  const finalPayable = Math.max(0, rawSubtotal - couponDiscount);
-  const totalSavings = Math.max(0, (totalMrp - rawSubtotal) + couponDiscount);
-
-  if (countBadge) countBadge.textContent = totalCount;
-  if (subtotalEl) subtotalEl.textContent = `${CONFIG.CURRENCY}${rawSubtotal.toLocaleString('en-IN')}`;
-  if (totalEl) totalEl.textContent = `${CONFIG.CURRENCY}${finalPayable.toLocaleString('en-IN')}`;
-
-  if (originalMrpEl) {
-    originalMrpEl.textContent = `${CONFIG.CURRENCY}${totalMrp.toLocaleString('en-IN')}`;
-  }
-
-  if (STATE.appliedCoupon && couponDiscount > 0) {
-    if (discountLine) discountLine.style.display = 'flex';
-    if (discountAmountEl) discountAmountEl.textContent = `-${CONFIG.CURRENCY}${couponDiscount.toLocaleString('en-IN')}`;
-    if (couponBadge) couponBadge.style.display = 'flex';
-    if (couponBadgeText) couponBadgeText.textContent = `${STATE.appliedCoupon.code} (${STATE.appliedCoupon.value}${STATE.appliedCoupon.type === 'percent' ? '%' : '₹'} OFF)`;
+  if (STATE.cart.length === 0) {
+    container.innerHTML = `<div class="cart-empty">Your cart is empty.<br>Tap any artwork to add it here.</div>`;
   } else {
-    if (discountLine) discountLine.style.display = 'none';
-    if (couponBadge) couponBadge.style.display = 'none';
-  }
-
-  if (savingsBanner && totalSavings > 0) {
-    savingsBanner.style.display = 'block';
-    if (savingsTextEl) savingsTextEl.textContent = `${CONFIG.CURRENCY}${totalSavings.toLocaleString('en-IN')}`;
-  } else if (savingsBanner) {
-    savingsBanner.style.display = 'none';
-  }
-
-  if (!STATE.cart.length) {
-    container.innerHTML = `<div class="cart-empty-message">Your gallery cart is currently empty.<br>Browse artworks on the room wall and add your favorites!</div>`;
-    return;
-  }
-
-  container.innerHTML = '';
-  STATE.cart.forEach((item, idx) => {
-    const itemMrp = item.mrp || Math.round((item.price * 1.55) / 100) * 100 - 1;
-    const row = document.createElement('div');
-    row.className = 'cart-item-row';
-    row.innerHTML = `
-      <img class="cart-item-thumb" src="${getOptimizedImageUrl(item.imageUrl, 'thumb')}" alt="${item.title}">
-      <div class="cart-item-info">
-        <h4 class="cart-item-title">${item.title}</h4>
-        <div class="cart-item-specs">${item.sizeLabel} &bull; ${item.material}</div>
-        <div class="cart-item-bottom">
-          <div class="cart-qty-ctrls">
-            <button class="qty-btn" data-act="dec" data-idx="${idx}">&minus;</button>
-            <span class="qty-display">${item.qty}</span>
-            <button class="qty-btn" data-act="inc" data-idx="${idx}">&plus;</button>
-          </div>
-          <div style="display:flex; flex-direction:column; align-items:flex-end;">
-            <span style="font-size:0.75rem; color: var(--text-subtle); text-decoration:line-through;">${CONFIG.CURRENCY}${(itemMrp * item.qty).toLocaleString('en-IN')}</span>
-            <span class="cart-item-price">${CONFIG.CURRENCY}${(item.price * item.qty).toLocaleString('en-IN')}</span>
+    container.innerHTML = STATE.cart.map((item, idx) => `
+      <div class="cart-item-row">
+        <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" loading="lazy">
+        <div class="cart-item-info">
+          <div class="cart-item-title">${escapeHtml(item.title)}</div>
+          <div class="cart-item-specs">${escapeHtml(item.sizeLabel ? `${item.sizeLabel} • ` : '')}${escapeHtml(item.material)}</div>
+          <div class="cart-item-bottom">
+            <div class="qty-ctrl">
+              <button type="button" class="qty-btn" data-act="dec" data-idx="${idx}">−</button>
+              <span>${item.qty}</span>
+              <button type="button" class="qty-btn" data-act="inc" data-idx="${idx}">+</button>
+            </div>
+            <div class="cart-item-price-col">
+              <span class="cart-item-mrp">${formatINR((item.mrp || computeAutoMrp(item.price)) * item.qty)}</span>
+              <span class="cart-item-price">${formatINR(item.price * item.qty)}</span>
+            </div>
           </div>
         </div>
+        <button type="button" class="cart-remove-btn" data-idx="${idx}" aria-label="Remove item">&times;</button>
       </div>
-      <button class="cart-item-delete" data-idx="${idx}" aria-label="Remove Item">&times;</button>
-    `;
+    `).join('');
 
-    row.querySelectorAll('.qty-btn').forEach(btn => {
+    container.querySelectorAll('.qty-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const i = parseInt(btn.dataset.idx, 10);
-        if (btn.dataset.act === 'inc') {
-          STATE.cart[i].qty += 1;
-        } else {
-          STATE.cart[i].qty -= 1;
-          if (STATE.cart[i].qty <= 0) STATE.cart.splice(i, 1);
+        const idx = parseInt(btn.getAttribute('data-idx'), 10);
+        const act = btn.getAttribute('data-act');
+        if (act === 'inc') STATE.cart[idx].qty += 1;
+        else {
+          STATE.cart[idx].qty -= 1;
+          if (STATE.cart[idx].qty <= 0) STATE.cart.splice(idx, 1);
         }
         saveCart();
         updateCartUI();
       });
     });
-
-    row.querySelector('.cart-item-delete').addEventListener('click', () => {
-      STATE.cart.splice(idx, 1);
-      saveCart();
-      updateCartUI();
+    container.querySelectorAll('.cart-remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-idx'), 10);
+        STATE.cart.splice(idx, 1);
+        saveCart();
+        updateCartUI();
+      });
     });
+  }
 
-    container.appendChild(row);
+  const totals = getCartTotals();
+  document.getElementById('cartOriginalMrpTotal').textContent = formatINR(totals.totalMrp);
+  document.getElementById('cartSubtotal').textContent = formatINR(totals.rawSubtotal);
+  document.getElementById('cartTotalPayable').textContent = formatINR(totals.finalPayable);
+
+  const nudgeEl = document.getElementById('cartOfferNudge');
+  if (nudgeEl) {
+    if (totals.offerNudge && STATE.cart.length > 0) {
+      nudgeEl.textContent = totals.offerNudge;
+      nudgeEl.style.display = 'block';
+    } else {
+      nudgeEl.style.display = 'none';
+    }
+  }
+
+  const offerLine = document.getElementById('cartOfferLine');
+  const offerLbl = document.getElementById('cartOfferLabel');
+  const offerAmt = document.getElementById('cartOfferAmount');
+  if (offerLine && offerLbl && offerAmt) {
+    if (totals.offerDiscount > 0) {
+      offerLine.style.display = 'flex';
+      offerLbl.textContent = totals.offerLabel || 'Combo Offer';
+      offerAmt.textContent = `−${formatINR(totals.offerDiscount)}`;
+    } else {
+      offerLine.style.display = 'none';
+    }
+  }
+
+  const discLine = document.getElementById('cartDiscountLine');
+  const discAmt = document.getElementById('cartDiscountAmount');
+  const discLbl = document.getElementById('cartDiscountLabel');
+  const cBar = document.getElementById('cartCouponAppliedBar');
+  const cText = document.getElementById('cartCouponAppliedText');
+
+  if (totals.couponValid && STATE.appliedCoupon) {
+    discLine.style.display = 'flex';
+    discLbl.textContent = `Coupon (${STATE.appliedCoupon.code})`;
+    discAmt.textContent = `−${formatINR(totals.discountAmount)}`;
+    cBar.style.display = 'flex';
+    cText.textContent = `${STATE.appliedCoupon.code}: −${formatINR(totals.discountAmount)}${totals.couponCapped ? ' (min ₹700 cap)' : ''}`;
+  } else {
+    discLine.style.display = 'none';
+    cBar.style.display = 'none';
+  }
+
+  if (STATE.checkoutSource === 'cart') {
+    const modalBar = document.getElementById('couponAppliedBar');
+    const modalText = document.getElementById('couponAppliedText');
+    if (totals.couponValid && STATE.appliedCoupon) {
+      if (modalBar) modalBar.style.display = 'flex';
+      if (modalText) {
+        modalText.textContent = `${STATE.appliedCoupon.code}: −${formatINR(totals.discountAmount)}${totals.couponCapped ? ' (min ₹700 cap)' : ''}`;
+      }
+    } else if (modalBar) {
+      modalBar.style.display = 'none';
+    }
+    if (STATE.isQrEnabled) updateUpiQr(totals.finalPayable);
+    else {
+      const upiAmt = document.getElementById('upiPayableAmount');
+      if (upiAmt) upiAmt.textContent = formatINR(totals.finalPayable);
+    }
+    if (typeof updateCheckoutSummary === 'function') updateCheckoutSummary();
+  }
+}
+
+function openCartDrawer() {
+  document.getElementById('cartOverlay').classList.add('active');
+  document.getElementById('cartDrawer').classList.add('active');
+  document.getElementById('cartDrawer').setAttribute('aria-hidden', 'false');
+}
+
+function closeCartDrawer() {
+  document.getElementById('cartOverlay').classList.remove('active');
+  document.getElementById('cartDrawer').classList.remove('active');
+  document.getElementById('cartDrawer').setAttribute('aria-hidden', 'true');
+}
+
+// =============================================================================
+// 9. CLEAN WHATSAPP ORDER GENERATORS (SINGLE, BULK & CART)
+// =============================================================================
+
+function buildWhatsAppOrderMessage({ orderId, orderType, items, totalMrp, rawSubtotal, offerLabel, offerDiscount, coupon, discountAmount, finalPayable, paymentMode, customer }) {
+  const lines = [];
+  lines.push(`*${CONFIG.BRAND_NAME} — ${orderType.toUpperCase()}*`);
+  lines.push(`ID: ${orderId}`);
+
+  if (orderType === 'Bulk Inquiry') {
+    if (items && items.length > 0) {
+      const skuPart = items[0].sku ? ` [${items[0].sku}]` : '';
+      lines.push(`Art: ${items[0].title}${skuPart}`);
+    } else {
+      lines.push('Art: General Bulk / Wholesale');
+    }
+    lines.push(`Name: ${customer.name}`);
+    lines.push(`Phone: ${customer.phone}`);
+    if (customer.email) lines.push(`Email: ${customer.email}`);
+    if (customer.city) lines.push(`Address: ${customer.city}`);
+    lines.push('Bulk wholesale rate chahiye.');
+    return lines.join('\n');
+  }
+
+  items.forEach((it, idx) => {
+    const label = items.length > 1 ? `${idx + 1}. ` : '';
+    const skuPart = it.sku ? ` [${it.sku}]` : '';
+    const sizePart = it.sizeLabel ? ` (${it.sizeLabel})` : '';
+    lines.push(`${label}${it.title}${skuPart}${sizePart} ×${it.qty}`);
   });
+
+  if (offerLabel && offerDiscount > 0) {
+    lines.push(`Offer: ${offerLabel} (−${formatINR(offerDiscount)})`);
+  }
+  if (coupon && discountAmount > 0) {
+    lines.push(`Coupon: ${coupon.code} (−${formatINR(discountAmount)}) [${coupon.partner}]`);
+  }
+
+  lines.push(`*Payable: ${formatINR(finalPayable)}*`);
+  lines.push(`UPI: ${CONFIG.UPI_VPA}`);
+  lines.push(`QR: ${CONFIG.SITE_URL}/${CONFIG.QR_IMAGE_URL}`);
+  lines.push(`Name: ${customer.name}`);
+  lines.push(`Phone: ${customer.phone}`);
+  if (customer.email) lines.push(`Email: ${customer.email}`);
+  if (customer.city) lines.push(`Address: ${customer.city}`);
+
+  return lines.join('\n');
 }
 
-/**
- * Direct WhatsApp Order Generator with full specifications & customer delivery details.
- */
-function getCustomerDetails() {
-  const nameInput = document.getElementById('custNameInput');
-  const phoneInput = document.getElementById('custPhoneInput');
-  const cityInput = document.getElementById('custCityInput');
-
-  return {
-    name: nameInput ? nameInput.value.trim() : '',
-    phone: phoneInput ? phoneInput.value.trim() : '',
-    city: cityInput ? cityInput.value.trim() : ''
-  };
-}
-
-function initCustomerInputs() {
-  const nameInput = document.getElementById('custNameInput');
-  const phoneInput = document.getElementById('custPhoneInput');
-  const cityInput = document.getElementById('custCityInput');
-
-  try {
-    const saved = localStorage.getItem('nazara_cust_info');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (nameInput && parsed.name) nameInput.value = parsed.name;
-      if (phoneInput && parsed.phone) phoneInput.value = parsed.phone;
-      if (cityInput && parsed.city) cityInput.value = parsed.city;
-    }
-  } catch (e) {}
-
-  const saveInfo = () => {
-    try {
-      const info = {
-        name: nameInput ? nameInput.value.trim() : '',
-        phone: phoneInput ? phoneInput.value.trim() : '',
-        city: cityInput ? cityInput.value.trim() : ''
-      };
-      localStorage.setItem('nazara_cust_info', JSON.stringify(info));
-    } catch (e) {}
-  };
-
-  if (nameInput) nameInput.addEventListener('input', saveInfo);
-  if (phoneInput) phoneInput.addEventListener('input', saveInfo);
-  if (cityInput) cityInput.addEventListener('input', saveInfo);
-}
-
-// =============================================================================
-// COUPON & REFERRAL COMMISSION ENGINE
-// =============================================================================
-
-function applyCoupon(codeStr) {
-  if (!codeStr || typeof codeStr !== 'string') {
-    showToast('⚠️ Please enter a coupon or referral code');
+function submitSingleOrderWhatsApp() {
+  const art = STATE.selectedProduct;
+  if (!art) return false;
+  const cust = getCustomerFormValues('single');
+  if (!cust.name || !cust.phone) {
+    SOUND.error();
+    showToast('Please enter your Name and Phone Number');
     return false;
   }
-
-  const cleanCode = codeStr.trim().toUpperCase();
-  if (!cleanCode) {
-    showToast('⚠️ Please enter a valid coupon code');
+  if (!cust.city) {
+    SOUND.error();
+    showToast('Please enter your Full Address');
     return false;
   }
-
-  let matchedCoupon = COUPONS[cleanCode];
-
-  // Dynamic Creator/Partner Pattern Parser: e.g. AMAN20, RAHUL10, FESTIVE15, PROMO25
-  if (!matchedCoupon) {
-    const dynMatch = cleanCode.match(/^([A-Z0-9]{2,15}?)(5|10|15|20|25|30|50)$/i);
-    if (dynMatch) {
-      const partnerName = dynMatch[1];
-      const discountPct = parseInt(dynMatch[2], 10);
-      matchedCoupon = {
-        type: 'percent',
-        value: discountPct,
-        label: `Partner Referral (${discountPct}% OFF)`,
-        partner: `Promoter ${partnerName}`
-      };
-      COUPONS[cleanCode] = matchedCoupon;
-    } else if (cleanCode.length >= 4 && /^[A-Z0-9_-]+$/.test(cleanCode)) {
-      matchedCoupon = {
-        type: 'percent',
-        value: 10,
-        label: 'Partner Referral (10% OFF)',
-        partner: `Affiliate / Promoter [${cleanCode}]`
-      };
-      COUPONS[cleanCode] = matchedCoupon;
-    }
-  }
-
-  if (!matchedCoupon) {
-    SOUND.pop(280);
-    HAPTIC.tap();
-    showToast('⚠️ Invalid coupon code. Try NAZARA20 or SPECIAL10');
-    return false;
-  }
-
-  STATE.appliedCoupon = {
-    code: cleanCode,
-    type: matchedCoupon.type,
-    value: matchedCoupon.value,
-    label: matchedCoupon.label,
-    partner: matchedCoupon.partner || 'Direct / Partner',
-    minOrder: matchedCoupon.minOrder || 0,
-    discountAmount: 0
-  };
-
-  // Update UI Elements
-  const appliedCard = document.getElementById('couponAppliedCard');
-  const appliedTitle = document.getElementById('appliedCouponTitle');
-  const appliedDesc = document.getElementById('appliedCouponDesc');
-  const couponInput = document.getElementById('couponCodeInput');
-  const cartCouponInput = document.getElementById('cartCouponInput');
-
-  if (couponInput) couponInput.value = cleanCode;
-  if (cartCouponInput) cartCouponInput.value = cleanCode;
-
-  if (appliedCard) {
-    appliedCard.style.display = 'flex';
-    if (appliedTitle) appliedTitle.textContent = `${cleanCode} Applied!`;
-    const discountText = matchedCoupon.type === 'percent' ? `${matchedCoupon.value}% Extra Discount` : `${CONFIG.CURRENCY}${matchedCoupon.value} Flat OFF`;
-    if (appliedDesc) appliedDesc.textContent = `${discountText} • Ref: ${matchedCoupon.partner}`;
-  }
-
+  saveCustomerInfo(cust);
   SOUND.chime();
-  HAPTIC.success();
-  showToast(`🎉 Coupon "${cleanCode}" Applied! Extra savings unlocked.`);
 
-  recomputePrice();
-  updateCartUI();
+  const matLabel = STATE.selection.material === 'paper' ? 'Archival Matte Print' : 'Standard / Canvas Edition';
+  const sizeLabel = STATE.selection.sizeOverride ? STATE.selection.sizeOverride.label : '';
+  const orderId = generateOrderId();
+  const paymentMode = STATE.isQrEnabled ? 'UPI QR Paid / Screenshot' : 'WhatsApp Confirmation';
+
+  const items = [{
+    sku: art.sku || '',
+    title: art.title,
+    sizeLabel,
+    material: matLabel,
+    price: STATE.selection.rawSubtotal,
+    mrp: STATE.selection.mrp,
+    qty: 1
+  }];
+
+  const activeCoupon = STATE.selection.discountAmount > 0 ? STATE.appliedCoupon : null;
+
+  logOrderToGoogleSheet({
+    orderId,
+    orderType: 'Single',
+    itemsSummary: `${art.title}${art.sku ? ` [${art.sku}]` : ''}`,
+    specsSummary: `${sizeLabel || 'Confirm size on WhatsApp'} | ${matLabel}`,
+    totalMrp: STATE.selection.mrp,
+    rawSubtotal: STATE.selection.rawSubtotal,
+    couponCode: activeCoupon ? activeCoupon.code : '',
+    discountAmount: STATE.selection.discountAmount,
+    finalPayable: STATE.selection.finalPrice,
+    partner: activeCoupon ? activeCoupon.partner : '',
+    customerName: cust.name,
+    customerPhone: cust.phone,
+    customerEmail: cust.email,
+    customerCity: cust.city,
+    paymentMode
+  });
+
+  const msg = buildWhatsAppOrderMessage({
+    orderId,
+    orderType: 'Single',
+    items,
+    totalMrp: STATE.selection.mrp,
+    rawSubtotal: STATE.selection.rawSubtotal,
+    coupon: activeCoupon,
+    discountAmount: STATE.selection.discountAmount,
+    finalPayable: STATE.selection.finalPrice,
+    paymentMode,
+    customer: cust
+  });
+
+  window.open(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+  showToast(`Order ${orderId} sent to WhatsApp`);
   return true;
 }
 
-function removeCoupon() {
-  STATE.appliedCoupon = null;
-
-  const appliedCard = document.getElementById('couponAppliedCard');
-  const couponInput = document.getElementById('couponCodeInput');
-  const cartCouponInput = document.getElementById('cartCouponInput');
-  const cartCouponBadge = document.getElementById('cartCouponBadge');
-
-  if (appliedCard) appliedCard.style.display = 'none';
-  if (cartCouponBadge) cartCouponBadge.style.display = 'none';
-  if (couponInput) couponInput.value = '';
-  if (cartCouponInput) cartCouponInput.value = '';
-
-  SOUND.pop(380);
-  HAPTIC.tap();
-  showToast('Coupon removed');
-
-  recomputePrice();
-  updateCartUI();
-}
-
-function initCouponSystem() {
-  const btnApply = document.getElementById('btnApplyCoupon');
-  const input = document.getElementById('couponCodeInput');
-  const btnRemove = document.getElementById('btnRemoveCoupon');
-  const chipsRow = document.getElementById('quickCouponsRow');
-
-  const btnCartApply = document.getElementById('btnCartApplyCoupon');
-  const cartInput = document.getElementById('cartCouponInput');
-  const btnCartRemove = document.getElementById('btnCartRemoveCoupon');
-
-  if (btnApply && input) {
-    btnApply.addEventListener('click', () => {
-      applyCoupon(input.value);
-    });
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        applyCoupon(input.value);
-      }
-    });
+function submitBulkOrderWhatsApp(name, phone, email = '', address = '', art = null) {
+  const cleanName = String(name || '').trim();
+  const cleanPhone = String(phone || '').trim();
+  const cleanEmail = String(email || '').trim();
+  const cleanAddress = String(address || '').trim();
+  if (!cleanName || !cleanPhone) {
+    SOUND.error();
+    showToast('Please enter your Name and Phone Number');
+    return false;
+  }
+  if (!cleanAddress) {
+    SOUND.error();
+    showToast('Please enter your Full Address');
+    return false;
   }
 
-  if (btnRemove) {
-    btnRemove.addEventListener('click', removeCoupon);
-  }
+  saveCustomerInfo({ name: cleanName, phone: cleanPhone, email: cleanEmail, city: cleanAddress });
+  SOUND.chime();
 
-  if (chipsRow) {
-    chipsRow.addEventListener('click', (e) => {
-      const chip = e.target.closest('.quick-coupon-chip');
-      if (chip) {
-        const code = chip.getAttribute('data-code') || (chip.dataset ? chip.dataset.code : null);
-        if (code) {
-          SOUND.tap();
-          applyCoupon(code);
-        }
-      }
-    });
-  }
-
-  if (btnCartApply && cartInput) {
-    btnCartApply.addEventListener('click', () => {
-      applyCoupon(cartInput.value);
-    });
-    cartInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        applyCoupon(cartInput.value);
-      }
-    });
-  }
-
-  if (btnCartRemove) {
-    btnCartRemove.addEventListener('click', removeCoupon);
-  }
-}
-
-// =============================================================================
-// INSTANT UPI QR CODE PAYMENT ENGINE
-// =============================================================================
-
-function updateUpiQr(amount) {
-  const qrImg = document.getElementById('upiQrImage');
-  const upiPayableEl = document.getElementById('upiPayableAmount');
-  if (!amount || amount <= 0) return;
-
-  const payableAmt = Math.round(amount);
-  if (upiPayableEl) upiPayableEl.textContent = `${CONFIG.CURRENCY}${payableAmt.toLocaleString('en-IN')}`;
-
-  const upiUri = `upi://pay?pa=${CONFIG.UPI_VPA}&pn=NAZARA%20ART%20GALLERY&am=${payableAmt}&cu=INR&tn=Nazara%20Art%20Order`;
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(upiUri)}`;
-
-  if (qrImg) {
-    qrImg.src = qrUrl;
-  }
-}
-
-function initQrPaymentSystem() {
-  const toggle = document.getElementById('enableQrToggle');
-  const card = document.getElementById('upiQrCard');
-  const copyBtn = document.getElementById('btnCopyVpa');
-
-  if (toggle && card) {
-    toggle.addEventListener('change', () => {
-      if (toggle.checked) {
-        STATE.isQrPaymentSelected = true;
-        card.style.display = 'flex';
-        updateUpiQr(STATE.selection.computedPrice);
-        SOUND.tap();
-        HAPTIC.pop();
-        showToast('📱 Scan & Pay via any UPI App enabled');
-      } else {
-        STATE.isQrPaymentSelected = false;
-        card.style.display = 'none';
-        SOUND.tap();
-      }
-    });
-  }
-
-  if (copyBtn) {
-    copyBtn.addEventListener('click', () => {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(CONFIG.UPI_VPA).then(() => {
-          SOUND.pop(620);
-          HAPTIC.tap();
-          showToast(`UPI ID Copied: ${CONFIG.UPI_VPA}`);
-        });
-      } else {
-        showToast(`UPI ID: ${CONFIG.UPI_VPA}`);
-      }
-    });
-  }
-}
-
-/**
- * Direct WhatsApp Order Generator with full specifications, coupon tracking, and instant delivery details.
- */
-function triggerWhatsAppCheckout(items, totalAmount) {
-  const cust = getCustomerDetails();
-
-  let text = `*✦ NEW ORDER - ${CONFIG.BRAND_NAME} ART GALLERY ✦*\n`;
-  text += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
-
-  let totalMrp = 0;
-  let rawSubtotal = 0;
-
-  items.forEach((item, index) => {
-    const itemMrp = item.mrp || Math.round((item.price * 1.55) / 100) * 100 - 1;
-    totalMrp += (itemMrp * item.qty);
-    rawSubtotal += (item.price * item.qty);
-
-    text += `*${index + 1}. ${item.title}*\n`;
-    text += `• Selected Size: ${item.sizeLabel}\n`;
-    if (item.material) text += `• Material: ${item.material}\n`;
-    text += `• Original MRP: ${CONFIG.CURRENCY}${itemMrp.toLocaleString('en-IN')}\n`;
-    text += `• Deal Price: ${CONFIG.CURRENCY}${item.price.toLocaleString('en-IN')} × ${item.qty} = ${CONFIG.CURRENCY}${(item.price * item.qty).toLocaleString('en-IN')}\n`;
-    text += `• Artwork Photo Link:\n${item.imageUrl}\n\n`;
+  const orderId = generateOrderId();
+  logOrderToGoogleSheet({
+    orderId,
+    orderType: 'Bulk Inquiry',
+    itemsSummary: art ? `${art.title}${art.sku ? ` [${art.sku}]` : ''}` : 'General Bulk / Wholesale',
+    specsSummary: 'Wholesale Quote Requested',
+    totalMrp: '',
+    rawSubtotal: '',
+    couponCode: '',
+    discountAmount: 0,
+    finalPayable: 'Quote Needed',
+    partner: '',
+    customerName: cleanName,
+    customerPhone: cleanPhone,
+    customerEmail: cleanEmail,
+    customerCity: cleanAddress,
+    paymentMode: 'Bulk Inquiry'
   });
 
-  // Coupon & Partner Referral Commission Tracking
-  if (STATE.appliedCoupon) {
-    const c = STATE.appliedCoupon;
-    text += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
-    text += `*COUPON & REFERRAL TRACKING:*\n`;
-    text += `• Coupon Code Applied: ${c.code}\n`;
-    text += `• Extra Discount Given: -${CONFIG.CURRENCY}${(c.discountAmount || 0).toLocaleString('en-IN')}${c.type === 'percent' ? ` (${c.value}% OFF)` : ''}\n`;
-    text += `• Promoter / Referral Tag: [REF: ${c.code}]\n`;
-    text += `• Partner / Channel: ${c.partner || 'Affiliate / Creator Partner'}\n`;
-    text += `• Commission Tracking: ELIGIBLE FOR PARTNER COMMISSION\n\n`;
+  const msg = buildWhatsAppOrderMessage({
+    orderId,
+    orderType: 'Bulk Inquiry',
+    items: art ? [{ sku: art.sku || '', title: art.title }] : [],
+    customer: { name: cleanName, phone: cleanPhone, email: cleanEmail, city: cleanAddress }
+  });
+
+  window.open(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+  showToast(`Bulk inquiry ${orderId} sent`);
+  return true;
+}
+
+function submitCartOrderWhatsApp() {
+  if (STATE.cart.length === 0) {
+    SOUND.error();
+    showToast('Your cart is empty');
+    return false;
   }
-
-  text += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
-  text += `*PAYMENT & BILLING SUMMARY:*\n`;
-  text += `• Total Artworks: ${items.reduce((s, i) => s + i.qty, 0)}\n`;
-  text += `• Original Total MRP: ${CONFIG.CURRENCY}${totalMrp.toLocaleString('en-IN')}\n`;
-  text += `• Deal Subtotal: ${CONFIG.CURRENCY}${rawSubtotal.toLocaleString('en-IN')}\n`;
-  if (STATE.appliedCoupon && STATE.appliedCoupon.discountAmount) {
-    text += `• Coupon Savings: -${CONFIG.CURRENCY}${STATE.appliedCoupon.discountAmount.toLocaleString('en-IN')}\n`;
+  const cust = getCustomerFormValues('single');
+  if (!cust.name || !cust.phone) {
+    SOUND.error();
+    showToast('Please enter your Name and Phone Number');
+    return false;
   }
-  text += `• *Final Net Payable: ${CONFIG.CURRENCY}${totalAmount.toLocaleString('en-IN')}*\n`;
-  text += `• Insured Express Shipping: FREE (All India)\n`;
+  if (!cust.city) {
+    SOUND.error();
+    showToast('Please enter your Full Address');
+    return false;
+  }
+  saveCustomerInfo(cust);
+  SOUND.chime();
 
-  const paymentMode = STATE.isQrPaymentSelected ? 'UPI QR Code (Online Scan)' : 'Direct Confirmation / WhatsApp';
-  text += `• Payment Mode Selected: ${paymentMode}\n\n`;
+  const totals = getCartTotals();
+  const orderId = generateOrderId();
+  const activeCoupon = totals.couponValid ? STATE.appliedCoupon : null;
+  const paymentMode = STATE.isQrEnabled ? 'UPI QR Paid / Screenshot' : 'WhatsApp Confirmation';
 
-  text += `*CUSTOMER DELIVERY DETAILS:*\n`;
-  text += `• Name: ${cust.name || 'Not provided yet'}\n`;
-  text += `• Phone: ${cust.phone || 'Not provided yet'}\n`;
-  text += `• Address / City: ${cust.city || 'Not provided yet'}\n\n`;
-  text += `Mujhe yeh painting print order karni hai. Kripya confirm karein aur payment details share karein.`;
+  logOrderToGoogleSheet({
+    orderId,
+    orderType: 'Cart',
+    itemsSummary: STATE.cart.map(i => `${i.title}${i.sku ? ` [${i.sku}]` : ''} (x${i.qty})`).join(', '),
+    specsSummary: STATE.cart.map(i => `${i.sizeLabel || 'Default'} | ${i.material}`).join('; '),
+    totalMrp: totals.totalMrp,
+    rawSubtotal: totals.rawSubtotal,
+    couponCode: activeCoupon ? activeCoupon.code : '',
+    discountAmount: totals.discountAmount + (totals.offerDiscount || 0),
+    finalPayable: totals.finalPayable,
+    partner: activeCoupon ? activeCoupon.partner : (totals.offerLabel || ''),
+    customerName: cust.name,
+    customerPhone: cust.phone,
+    customerEmail: cust.email,
+    customerCity: cust.city,
+    paymentMode
+  });
 
-  const encoded = encodeURIComponent(text);
-  const waUrl = `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encoded}`;
-  window.open(waUrl, '_blank');
+  const msg = buildWhatsAppOrderMessage({
+    orderId,
+    orderType: 'Cart',
+    items: STATE.cart,
+    totalMrp: totals.totalMrp,
+    rawSubtotal: totals.rawSubtotal,
+    offerLabel: totals.offerLabel,
+    offerDiscount: totals.offerDiscount,
+    coupon: activeCoupon,
+    discountAmount: totals.discountAmount,
+    finalPayable: totals.finalPayable,
+    paymentMode,
+    customer: cust
+  });
+
+  window.open(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+  showToast(`Cart order ${orderId} sent to WhatsApp`);
+  return true;
 }
 
 // =============================================================================
-// 12. GENERAL MODALS & TOAST NOTIFICATION
+// 10. ROUTING, EVENTS & INITIALIZATION
 // =============================================================================
 
-function initModals() {
-  const modalOverlay = document.getElementById('infoModalOverlay');
-  const modalClose = document.getElementById('infoModalClose');
-  const modalTitle = document.getElementById('infoModalTitle');
-  const modalBody = document.getElementById('infoModalBody');
+function routeFromHash() {
+  const hash = location.hash || '';
+  if (hash.startsWith('#art=')) {
+    const slug = decodeURIComponent(hash.slice(5));
+    if (STATE.catalog.some(a => a.slug === slug)) {
+      openProductBySlug(slug, false);
+      return;
+    }
+  }
+  if (STATE.selectedProduct) showCatalogView(false);
+}
 
-  const openInfo = (title, content) => {
-    modalTitle.textContent = title;
-    modalBody.innerHTML = content;
-    modalOverlay.classList.add('active');
+function initLightbox() {
+  const modal = document.getElementById('fullscreenModal');
+  const closeBtn = document.getElementById('fullscreenCloseBtn');
+  const trigger = document.getElementById('productPhotoTrigger');
+
+  const open = () => {
+    if (!STATE.selectedProduct) return;
+    document.getElementById('fullscreenImg').src = getOptimizedImageUrl(STATE.selectedProduct.imageUrl, 'hd');
+    document.getElementById('fullscreenTitle').textContent = STATE.selectedProduct.title;
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+  };
+  const close = () => {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
   };
 
-  const closeInfo = () => {
-    modalOverlay.classList.remove('active');
+  if (trigger) trigger.addEventListener('click', open);
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  if (modal) modal.addEventListener('click', e => { if (e.target === modal) close(); });
+}
+
+function updateCheckoutSummary() {
+  const pill = document.getElementById('checkoutSummaryPill');
+  const titleEl = document.getElementById('checkoutModalTitle');
+  if (!pill) return;
+
+  if (STATE.checkoutSource === 'cart') {
+    const count = STATE.cart.reduce((s, i) => s + i.qty, 0);
+    const totals = getCartTotals();
+    if (titleEl) titleEl.textContent = 'Checkout Your Cart';
+    pill.textContent = `${count} item${count === 1 ? '' : 's'} in Cart • Payable: ${formatINR(totals.finalPayable)}`;
+    const upiAmt = document.getElementById('upiPayableAmount');
+    if (upiAmt) upiAmt.textContent = formatINR(totals.finalPayable);
+    return;
+  }
+
+  const art = STATE.selectedProduct;
+  if (titleEl) titleEl.textContent = 'Complete Your Order';
+  if (art) {
+    const skuPart = art.sku ? ` [${art.sku}]` : '';
+    const sizePart = STATE.selection.sizeOverride ? ` (${STATE.selection.sizeOverride.label})` : '';
+    pill.textContent = `${art.title}${skuPart}${sizePart} • ${formatINR(STATE.selection.finalPrice)}`;
+    const upiAmt = document.getElementById('upiPayableAmount');
+    if (upiAmt) upiAmt.textContent = formatINR(STATE.selection.finalPrice);
+  } else {
+    pill.textContent = 'Select an artwork or switch to Bulk / Wholesale';
+  }
+}
+
+function openCheckoutModal(mode = 'single', isGeneralBulk = false) {
+  const overlay = document.getElementById('checkoutOverlay');
+  const modal = document.getElementById('checkoutModal');
+  if (!overlay || !modal) return;
+
+  if (mode === 'cart') {
+    if (STATE.cart.length === 0) {
+      SOUND.error();
+      showToast('Your cart is empty');
+      return;
+    }
+    closeCartDrawer();
+    STATE.checkoutSource = 'cart';
+    setOrderMode('single');
+    const totals = getCartTotals();
+    updateCheckoutSummary();
+    if (STATE.isQrEnabled) updateUpiQr(totals.finalPayable);
+  } else if (mode === 'bulk') {
+    STATE.checkoutSource = isGeneralBulk ? 'general-bulk' : 'single';
+    setOrderMode('bulk');
+    const titleEl = document.getElementById('checkoutModalTitle');
+    if (titleEl) titleEl.textContent = isGeneralBulk ? 'Bulk / Wholesale Inquiry' : 'Complete Your Order';
+    updateCheckoutSummary();
+  } else {
+    STATE.checkoutSource = 'single';
+    setOrderMode('single');
+    recomputeDetailPrice();
+    updateCheckoutSummary();
+    if (STATE.isQrEnabled) updateUpiQr(STATE.selection.finalPrice);
+  }
+
+  // Keep modal coupon bar synced with active mode
+  if (STATE.checkoutSource === 'cart') updateCartUI();
+
+  hydrateCustomerInputs();
+  SOUND.pop();
+  overlay.classList.add('active');
+  modal.classList.add('active');
+  modal.setAttribute('aria-hidden', 'false');
+}
+
+function closeCheckoutModal() {
+  const overlay = document.getElementById('checkoutOverlay');
+  const modal = document.getElementById('checkoutModal');
+  if (overlay) overlay.classList.remove('active');
+  if (modal) {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function initCheckoutModal() {
+  const overlay = document.getElementById('checkoutOverlay');
+  const closeBtn = document.getElementById('checkoutCloseBtn');
+  const headerBulkBtn = document.getElementById('btnHeaderBulk');
+  const buyNowBtn = document.getElementById('btnBuyNow');
+  const detailBulkBtn = document.getElementById('btnOpenDetailBulk');
+
+  if (closeBtn) closeBtn.addEventListener('click', () => { SOUND.tap(); closeCheckoutModal(); });
+  if (overlay) overlay.addEventListener('click', closeCheckoutModal);
+  if (headerBulkBtn) headerBulkBtn.addEventListener('click', () => openCheckoutModal('bulk', true));
+  if (buyNowBtn) buyNowBtn.addEventListener('click', () => openCheckoutModal('single', false));
+  if (detailBulkBtn) detailBulkBtn.addEventListener('click', () => openCheckoutModal('bulk', false));
+}
+
+function initInfiniteScroll() {
+  const btn = document.getElementById('loadMoreBtn');
+  const sentinel = document.getElementById('loadMoreSentinel');
+
+  const loadMore = () => {
+    if (STATE.visibleCount >= STATE.filtered.length) return;
+    STATE.visibleCount += CONFIG.PAGE_SIZE;
+    renderCatalogGrid();
   };
 
-  modalClose.addEventListener('click', closeInfo);
-  modalOverlay.addEventListener('click', (e) => {
-    if (e.target.id === 'infoModalOverlay') closeInfo();
-  });
+  if (btn) btn.addEventListener('click', loadMore);
 
-  document.getElementById('navFraming').addEventListener('click', () => {
-    openInfo('Custom Framing Standards', `
-      <h4>Museum-Grade Preservation</h4>
-      <p>All NAZARA prints use archival pigment inks with 100+ years lightfastness on 380 GSM cotton canvas and acid-free fine art paper.</p>
-      <h4>Solid Architectural Frames</h4>
-      <p>Choose between brushed champagne gold, matte charcoal black, and natural Italian walnut moulding, crafted to elevate modern living rooms and luxury bedrooms.</p>
-    `);
-  });
-
-  document.getElementById('navStory').addEventListener('click', () => {
-    openInfo('About NAZARA Art Gallery', `
-      <h4>Pure Visual Artistry</h4>
-      <p>NAZARA curates breathtaking spiritual, wildlife, and fine art masterpieces, bringing museum-grade archival prints directly to your walls with complimentary insured shipping across India.</p>
-    `);
-  });
-
-  const navOpenCol = document.getElementById('navOpenCollection');
-  if (navOpenCol) {
-    navOpenCol.addEventListener('click', () => {
-      openCollectionDrawer();
-    });
-  }
-
-  const navPrints = document.getElementById('navPrints');
-  if (navPrints) {
-    navPrints.addEventListener('click', () => {
-      openCollectionDrawer();
-    });
-  }
-
-  const navShowcase = document.getElementById('navShowcase');
-  if (navShowcase) {
-    navShowcase.addEventListener('click', () => {
-      if (STATE.isSoloZoom) toggleSoloZoomMode();
-      renderHeroArtwork(0, 'prev');
-    });
+  if (typeof IntersectionObserver !== 'undefined' && sentinel) {
+    const obs = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) loadMore();
+    }, { rootMargin: '250px' });
+    obs.observe(sentinel);
   }
 }
 
-function showToast(msg) {
-  const toast = document.getElementById('toastNotification');
-  const text = document.getElementById('toastMessage');
-  if (!toast || !text) return;
-  text.innerHTML = msg;
-  toast.classList.add('active');
+function initEvents() {
+  // Brand & Back navigation (smooth tactile sound on forward/back)
+  const brand = document.getElementById('brandLogo');
+  if (brand) brand.addEventListener('click', e => { e.preventDefault(); SOUND.slide(); showCatalogView(true); });
+  const backBtn = document.getElementById('btnBackToCatalog');
+  if (backBtn) backBtn.addEventListener('click', () => { SOUND.slide(); showCatalogView(true); });
+  const viewAllBtn = document.getElementById('btnViewAllFromSimilar');
+  if (viewAllBtn) viewAllBtn.addEventListener('click', () => { SOUND.slide(); showCatalogView(true); });
+  window.addEventListener('hashchange', routeFromHash);
 
-  setTimeout(() => {
-    toast.classList.remove('active');
-  }, 2600);
+  // Horizontal Amazon-style carousel scroll buttons
+  const simRow = document.getElementById('similarProductsGrid');
+  const simPrev = document.getElementById('btnSimilarPrev');
+  const simNext = document.getElementById('btnSimilarNext');
+  if (simPrev && simRow) {
+    simPrev.addEventListener('click', () => {
+      SOUND.slide();
+      simRow.scrollBy({ left: -320, behavior: 'smooth' });
+    });
+  }
+  if (simNext && simRow) {
+    simNext.addEventListener('click', () => {
+      SOUND.slide();
+      simRow.scrollBy({ left: 320, behavior: 'smooth' });
+    });
+  }
+
+  // Search (instant jump-to-top results!)
+  const searchInput = document.getElementById('searchInput');
+  const clearBtn = document.getElementById('searchClearBtn');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      STATE.searchQuery = searchInput.value;
+      if (clearBtn) clearBtn.classList.toggle('visible', Boolean(searchInput.value));
+      if (STATE.selectedProduct) showCatalogView(true);
+      applyFiltersAndRender(true);
+      if (searchInput.value.trim()) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  }
+  if (clearBtn && searchInput) {
+    clearBtn.addEventListener('click', () => {
+      SOUND.tap();
+      searchInput.value = '';
+      STATE.searchQuery = '';
+      clearBtn.classList.remove('visible');
+      applyFiltersAndRender(true);
+    });
+  }
+
+  // Sort
+  const sortSelect = document.getElementById('sortSelect');
+  if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+      SOUND.tap();
+      STATE.sortBy = sortSelect.value;
+      applyFiltersAndRender(true);
+    });
+  }
+
+  // Material pills
+  document.querySelectorAll('#materialOptionsRow .material-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      SOUND.tap();
+      document.querySelectorAll('#materialOptionsRow .material-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      STATE.selection.material = btn.getAttribute('data-material') || 'canvas';
+      STATE.selection.materialPriceDiff = parseInt(btn.getAttribute('data-diff'), 10) || 0;
+      recomputeDetailPrice();
+    });
+  });
+
+  // Single vs Bulk tabs
+  document.getElementById('tabSingleOrder').addEventListener('click', () => setOrderMode('single'));
+  document.getElementById('tabBulkOrder').addEventListener('click', () => setOrderMode('bulk'));
+
+  // Coupon handlers (NO public chips!)
+  const getModalCouponSubtotal = () => {
+    if (STATE.checkoutSource === 'cart') {
+      const totals = getCartTotals();
+      return Math.max(0, totals.rawSubtotal - (totals.offerDiscount || 0));
+    }
+    return STATE.selection.rawSubtotal;
+  };
+  document.getElementById('btnApplyCoupon').addEventListener('click', () => {
+    applyCouponCode(document.getElementById('couponCodeInput').value, getModalCouponSubtotal(), 'detail');
+  });
+  document.getElementById('couponCodeInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      applyCouponCode(e.target.value, getModalCouponSubtotal(), 'detail');
+    }
+  });
+  document.getElementById('btnRemoveCoupon').addEventListener('click', removeCoupon);
+
+  document.getElementById('btnCartApplyCoupon').addEventListener('click', () => {
+    const totals = getCartTotals();
+    applyCouponCode(document.getElementById('cartCouponInput').value, Math.max(0, totals.rawSubtotal - (totals.offerDiscount || 0)), 'cart');
+  });
+  document.getElementById('btnCartRemoveCoupon').addEventListener('click', removeCoupon);
+
+  // UPI QR toggle & copy
+  const qrToggle = document.getElementById('enableQrToggle');
+  const qrPanel = document.getElementById('upiQrPanel');
+  if (qrToggle && qrPanel) {
+    qrToggle.addEventListener('change', () => {
+      SOUND.tap();
+      STATE.isQrEnabled = qrToggle.checked;
+      qrPanel.style.display = STATE.isQrEnabled ? 'flex' : 'none';
+      if (STATE.isQrEnabled) {
+        const amt = STATE.checkoutSource === 'cart' ? getCartTotals().finalPayable : STATE.selection.finalPrice;
+        updateUpiQr(amt);
+      }
+    });
+  }
+  const copyVpa = document.getElementById('btnCopyVpa');
+  if (copyVpa) {
+    copyVpa.addEventListener('click', () => {
+      SOUND.pop();
+      if (navigator.clipboard) navigator.clipboard.writeText(CONFIG.UPI_VPA).catch(() => {});
+      showToast(`UPI ID copied: ${CONFIG.UPI_VPA}`);
+    });
+  }
+
+  // Primary Actions
+  document.getElementById('btnAddToCart').addEventListener('click', addCurrentProductToCart);
+  document.getElementById('btnOrderWhatsApp').addEventListener('click', () => {
+    const ok = STATE.checkoutSource === 'cart'
+      ? submitCartOrderWhatsApp()
+      : submitSingleOrderWhatsApp();
+    if (ok) closeCheckoutModal();
+  });
+  document.getElementById('btnBulkWhatsApp').addEventListener('click', () => {
+    const targetArt = STATE.checkoutSource === 'general-bulk' ? null : STATE.selectedProduct;
+    const ok = submitBulkOrderWhatsApp(
+      document.getElementById('bulkNameInput').value,
+      document.getElementById('bulkPhoneInput').value,
+      document.getElementById('bulkEmailInput')?.value || '',
+      document.getElementById('bulkAddressInput')?.value || '',
+      targetArt
+    );
+    if (ok) closeCheckoutModal();
+  });
+
+  // Cart Drawer
+  document.getElementById('cartTrigger').addEventListener('click', () => { SOUND.pop(); openCartDrawer(); });
+  document.getElementById('cartDrawerClose').addEventListener('click', () => { SOUND.tap(); closeCartDrawer(); });
+  document.getElementById('cartOverlay').addEventListener('click', closeCartDrawer);
+  document.getElementById('btnCheckoutWhatsApp').addEventListener('click', () => openCheckoutModal('cart', false));
+  document.getElementById('btnClearCart').addEventListener('click', () => {
+    SOUND.tap();
+    STATE.cart = [];
+    saveCart();
+    updateCartUI();
+  });
+
+  // Footer year
+  const yr = document.getElementById('footerYear');
+  if (yr) yr.textContent = String(new Date().getFullYear());
 }
 
-// =============================================================================
-// 13. DOM INITIALIZATION
-// =============================================================================
+function initSectionTabs() {
+  const bar = document.getElementById('sectionTabsBar');
+  if (!bar) return;
+  const tabs = bar.querySelectorAll('.section-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      SOUND.tap();
+      const sec = tab.getAttribute('data-section') || 'all';
+      STATE.activeSection = sec;
+      tabs.forEach(t => {
+        const isAct = t === tab;
+        t.classList.toggle('active', isAct);
+        t.setAttribute('aria-selected', String(isAct));
+      });
+      applyFiltersAndRender(true);
+    });
+  });
+}
+
+function initSizeCompareModal() {
+  const openBtn = document.getElementById('btnOpenSizeCompare');
+  const overlay = document.getElementById('sizeCompareOverlay');
+  const modal = document.getElementById('sizeCompareModal');
+  const closeBtn = document.getElementById('sizeCompareClose');
+  const resetBtn = document.getElementById('btnResetSizeChoice');
+  const badge = document.getElementById('selectedSizeBadge');
+
+  if (!modal || !overlay) return;
+
+  const close = () => {
+    overlay.classList.remove('active');
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+  };
+
+  const open = () => {
+    if (!STATE.selectedProduct) return;
+    SOUND.pop();
+    const viewSrc = getOptimizedImageUrl(STATE.selectedProduct.imageUrl, 'thumb');
+    modal.querySelectorAll('.compare-art-img').forEach(img => { img.src = viewSrc; });
+    const slug = STATE.selectedProduct.slug || 'art';
+    modal.querySelectorAll('.scale-frame-option').forEach(btn => {
+      const sz = btn.getAttribute('data-size') || '8x12';
+      const base = parseInt(btn.getAttribute('data-base'), 10) || 350;
+      const seedKey = sz === '8x12' ? 's' : sz === '12x18' ? 'm' : 'l';
+      const charm = applyCharmMarkup(base, `${slug}-${seedKey}`);
+      btn.setAttribute('data-price', String(charm));
+      const priceEl = btn.querySelector('.scale-price-lbl');
+      if (priceEl) priceEl.textContent = formatINR(charm);
+      const lbl = btn.getAttribute('data-label');
+      btn.classList.toggle('selected', Boolean(STATE.selection.sizeOverride && STATE.selection.sizeOverride.label === lbl));
+    });
+    overlay.classList.add('active');
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+  };
+
+  if (openBtn) openBtn.addEventListener('click', open);
+  if (closeBtn) closeBtn.addEventListener('click', () => { SOUND.tap(); close(); });
+  overlay.addEventListener('click', close);
+
+  modal.querySelectorAll('.scale-frame-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const label = btn.getAttribute('data-label') || '';
+      const price = parseInt(btn.getAttribute('data-price'), 10) || 379;
+      STATE.selection.sizeOverride = { label, price };
+      SOUND.chime();
+      if (badge) {
+        badge.textContent = `Selected: ${label} (${formatINR(price)})`;
+        badge.style.display = 'inline-flex';
+      }
+      recomputeDetailPrice();
+      close();
+      showToast(`Selected ${label} — ${formatINR(price)}`);
+    });
+  });
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      SOUND.tap();
+      STATE.selection.sizeOverride = null;
+      if (badge) badge.style.display = 'none';
+      recomputeDetailPrice();
+      close();
+    });
+  }
+}
 
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('[NAZARA] Initializing Luxury Virtual Room Simulator...');
+  loadCart();
+  hydrateCustomerInputs();
+  initSectionTabs();
+  initSizeCompareModal();
+  initEvents();
+  initLightbox();
+  initCheckoutModal();
+  initInfiniteScroll();
+  applyFiltersAndRender(true);
+  updateCartUI();
+  routeFromHash();
 
-  // 1. Initial display with seed catalog
-  renderHeroArtwork(0);
-  renderDockThumbnails();
+  // Support ?q= from Google SearchAction
+  try {
+    const params = new URLSearchParams(location.search);
+    const q = params.get('q');
+    if (q) {
+      STATE.searchQuery = q;
+      const si = document.getElementById('searchInput');
+      if (si) si.value = q;
+      applyFiltersAndRender(true);
+    }
+  } catch (e) {}
 
-  // 2. Setup touch gestures and slider navigation
-  initSliderInteractions();
-
-  // 3. Setup Bottom Dock controls (horizontal scroll, pull up, search)
-  initDockControls();
-
-  // 4. Setup Full Collection Drawer & Search Explorer
-  initCollectionDrawer();
-
-  // 5. Setup Auto-Tour exhibition mode
-  initAutoTourControls();
-
-  // 6. Setup Customizer Drawer controls & customer inputs
-  initCustomizerControls();
-  initCustomerInputs();
-  initCouponSystem();
-  initQrPaymentSystem();
-
-  // 7. Setup Cart system
-  initCartSystem();
-
-  // 8. Setup General Modals & Lightbox
-  initModals();
-  initFullscreenLightbox();
-
-  // 9. Setup Sound Design Engine
-  initSoundControls();
-
-  // 10. Setup Room Lighting Ambience Controls
-  initRoomMoodControls();
-
-  // 11. Setup 3D Magnetic Frame Perspective
-  initFrameMagneticPerspective();
-
-  // 12. Load real uploads from Blogger Headless CMS
-  initBloggerFeedLoader();
-
-  console.log('[NAZARA] Human Craft & Sound Design Engine Active.');
+  // Load synced local SEO catalog first, then live Blogger posts, Blogger Pages coupons, and Google Sheet coupons
+  loadStaticCatalogFirst().finally(() => {
+    loadBloggerFeedJsonp();
+  });
+  loadCouponsFromBloggerPages();
+  fetchCouponsFromGoogleSheet();
 });

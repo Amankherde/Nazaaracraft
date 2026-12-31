@@ -2,431 +2,464 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>NAZARA Craft — Curated Fine Art &amp; Archival Print Studio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>NAZAARA Craft — Devotional Glass Frames &amp; Archival Wall Art</title>
+  <meta name="description" content="Shop curated devotional glass frames, Hanuman Ji, Shree Krishna, Ma Kaali &amp; Durga Mata archival wall art at NAZAARA Craft. Starting ₹379 with free insured India shipping.">
+  <meta name="keywords" content="NAZAARA Craft, devotional wall art, Hanuman Ji frame, Shree Krishna painting, Ma Kaali glass frame, Durga Mata wall art, spiritual art prints India, bulk religious frames">
+  <link rel="canonical" href="https://nazaaracraft.com/">
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NAZAARA Craft">
+  <meta property="og:title" content="NAZAARA Craft — Devotional Glass Frames &amp; Wall Art">
+  <meta property="og:description" content="Museum-quality devotional frames and archival wall art starting ₹379 with free insured shipping across India.">
+  <meta property="og:url" content="https://nazaaracraft.com/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NAZAARA Craft — Devotional Wall Art">
+  <meta name="twitter:description" content="Curated devotional frames &amp; archival prints shipped insured across India.">
+
+  <!-- Inline SVG Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E1C1A'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='32' fill='%23F6F4EF'%3EN%3C/text%3E%3C/svg%3E">
+
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+
+  <!-- Structured Data (SEO) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "NAZAARA Craft",
+    "url": "https://nazaaracraft.com",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "telephone": "+91-97637-05854",
+      "contactType": "customer service",
+      "areaServed": "IN",
+      "availableLanguage": ["en", "hi"]
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "NAZAARA Craft",
+    "url": "https://nazaaracraft.com",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://nazaaracraft.com/?q={search_term_string}",
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
 </head>
-<body class="mode-room-view">
+<body>
 
-  <!-- ==================== TOP FLOATING GLASSMORPHIC NAVBAR ==================== -->
-  <header class="top-navbar" id="topNavbar">
-    <div class="nav-brand" id="brandLogo">
-      <span class="brand-title">NAZARA</span>
-      <span class="brand-subtitle">ART &amp; PRINT GALLERY</span>
-    </div>
+  <!-- ==================== STICKY E-COMMERCE HEADER ==================== -->
+  <header class="shop-header" id="shopHeader">
+    <div class="header-inner">
+      <a href="#catalog" class="brand-link" id="brandLogo" aria-label="NAZAARA Craft Home">
+        <span class="brand-wordmark">NAZAARA</span>
+        <span class="brand-tagline">CRAFT &amp; ART</span>
+      </a>
 
-    <nav class="nav-links">
-      <button class="nav-link active" id="navShowcase">Living Room Gallery</button>
-      <button class="nav-link" id="navOpenCollection">All Artworks</button>
-      <button class="nav-link" id="navFraming">Custom Framing</button>
-      <button class="nav-link" id="navStory">Our Story</button>
-    </nav>
-
-    <div class="nav-actions">
-      <!-- Cart Trigger -->
-      <button class="cart-trigger" id="cartTrigger" aria-label="Open Shopping Cart">
-        <svg class="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <path d="M16 10a4 4 0 0 1-8 0"></path>
+      <div class="header-search-wrap" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <span class="cart-label">Cart</span>
-        <span class="cart-count" id="cartCountBadge">0</span>
-      </button>
+        <input type="search" id="searchInput" class="header-search-input" placeholder="Search Hanuman Ji, Kali, Krishna, Durga Mata..." autocomplete="off" aria-label="Search artworks">
+        <button type="button" id="searchClearBtn" class="search-clear-btn" aria-label="Clear search">&times;</button>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btnHeaderBulk" class="header-bulk-btn">Bulk Orders</button>
+        <button type="button" id="cartTrigger" class="header-cart-btn" aria-label="Open shopping cart">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span class="cart-btn-label">Cart</span>
+          <span class="cart-badge" id="cartCountBadge">0</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- ==================== MAIN HERO STAGE: VIRTUAL ROOM SIMULATOR ==================== -->
-  <main class="room-simulator-stage" id="roomSimulatorStage">
-    <!-- Architectural Studio Wall Surface -->
-    <div class="room-wall" id="roomWall">
-      <!-- Ceiling Warm Cove Light -->
-      <div class="wall-cove-light"></div>
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="shop-main">
 
-      <!-- Overhead Focused Spotlight on Art -->
-      <div class="art-spotlight"></div>
+    <!-- ==================== CATALOG VIEW (INSTANT CLEAN GRID FIRST!) ==================== -->
+    <section id="catalogView" class="catalog-view">
+      <!-- Clean Section Switcher: All | Wall Frames | Silver-Plated -->
+      <div class="section-tabs-bar" id="sectionTabsBar" role="tablist" aria-label="Product sections">
+        <button type="button" role="tab" aria-selected="true" class="section-tab active" data-section="all">All</button>
+        <button type="button" role="tab" aria-selected="false" class="section-tab" data-section="frames">Wall Frames</button>
+        <button type="button" role="tab" aria-selected="false" class="section-tab" data-section="silver">Silver-Plated</button>
+      </div>
 
-      <!-- Touch Swipe Stage & Hanging Frame Container -->
-      <div class="hero-frame-wrapper" id="heroFrameWrapper">
-        <!-- Mockup Art Stage Container -->
-        <div class="hero-frame-box" id="heroFrameBox">
-          <div class="hero-frame-glow" id="heroFrameGlow"></div>
-          <div class="hero-mockup-wrapper">
-            <img class="hero-artwork-image" id="heroArtworkImg" src="" alt="Featured Art Print">
+      <!-- Category Bar (Hidden by default) -->
+      <div class="category-filter-bar" id="categoryFilterBar" style="display: none;"></div>
+
+      <!-- Catalog Meta Header -->
+      <div class="catalog-meta-row">
+        <span id="catalogCountText" class="catalog-count-text">Loading artworks...</span>
+        <select id="sortSelect" class="sort-select" aria-label="Sort artworks">
+          <option value="price-asc" selected>Sort: Price Low to High</option>
+          <option value="featured">Sort: Latest</option>
+          <option value="price-desc">Price: High to Low</option>
+        </select>
+      </div>
+
+      <!-- Product Grid (Instant clean photos + starting low price) -->
+      <div class="product-grid" id="catalogGrid"></div>
+
+      <!-- Lazy Batch Loading -->
+      <div class="load-more-wrap" id="loadMoreWrap" style="display: none;">
+        <button type="button" id="loadMoreBtn" class="btn-outline-lg">Load More Artworks</button>
+        <div id="loadMoreSentinel" aria-hidden="true"></div>
+      </div>
+
+      <!-- Editorial Brand Strip moved to bottom of Home Page (Zero clutter above artworks!) -->
+      <div class="store-hero-strip bottom-hero-strip" id="storeHeroStrip">
+        <div class="hero-strip-copy">
+          <h1>Devotional Wall Art &amp; Archival Frames</h1>
+          <p>Ready-to-hang glass frames &amp; cotton canvas prints crafted for calm Indian homes, temples &amp; gifting.</p>
+        </div>
+        <div class="trust-pills-row">
+          <span class="trust-pill">Free Insured Shipping</span>
+          <span class="trust-pill">Damage Replacement Guarantee</span>
+          <span class="trust-pill">Single &amp; Bulk Orders</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PRODUCT DETAIL VIEW (CLEAN, AMAZON/FLIPKART STYLE) ==================== -->
+    <section id="productView" class="product-view" style="display: none;" aria-label="Artwork Details">
+      <nav class="breadcrumb-row" aria-label="Breadcrumb">
+        <button type="button" id="btnBackToCatalog" class="back-link-btn">← Back to All Artworks</button>
+        <span class="breadcrumb-sep">/</span>
+        <span id="breadcrumbTitle" class="breadcrumb-current">Artwork</span>
+      </nav>
+
+      <div class="product-detail-layout">
+        <!-- Left: Clean High-Res Artwork Photo -->
+        <div class="product-media-col">
+          <div class="product-photo-card" id="productPhotoTrigger" role="button" tabindex="0" aria-label="View full image">
+            <img id="detailArtworkImg" src="" alt="Artwork Preview" decoding="async">
+            <span class="zoom-hint-pill">Tap to zoom</span>
+          </div>
+          <div class="media-trust-strip">
+            <span>Archival Pigment Ink</span>
+            <span>&bull;</span>
+            <span>Protective Packaging</span>
+            <span>&bull;</span>
+            <span>Free Delivery</span>
           </div>
         </div>
 
-        <!-- Museum Wall Plaque -->
-        <div class="hero-museum-plaque" id="heroMuseumPlaque">
-          <div class="plaque-curator-badge">Curated Archival Edition</div>
-          <span class="hero-plaque-title" id="heroPlaqueTitle">Artwork Title</span>
-          <span class="hero-plaque-specs" id="heroPlaqueSpecs">NAZARA Craft &bull; Museum Archival Canvas</span>
+        <!-- Right: Clean Info + Starting Price + ONLY 2 Action Buttons (Form opens on Buy Now!) -->
+        <div class="product-info-col">
+          <div class="detail-meta-top">
+            <div class="detail-edition-tag" id="detailSubtitle">Original Archival Edition</div>
+            <span class="detail-sku-tag" id="detailSkuTag">NF-000</span>
+          </div>
+          <h2 class="detail-title" id="detailTitle">Artwork Title</h2>
+          <p class="detail-description" id="detailDescription">Museum-grade devotional print finished with clean archival clarity, ready to elevate your home or sacred space.</p>
+
+          <!-- Clean Price Block -->
+          <div class="detail-price-box">
+            <div class="detail-price-row">
+              <span class="detail-price" id="detailLivePrice">₹379</span>
+              <span class="detail-mrp" id="detailLiveMrp">₹599</span>
+              <span class="detail-off-badge" id="detailDiscountBadge">37% OFF</span>
+            </div>
+            <div class="detail-savings-line" id="detailSavingsText">Starting price &bull; Free insured shipping</div>
+            <div class="size-guide-note" id="sizeGuideNote">
+              <div class="size-guide-row">
+                <span>Sizes: <strong>8&times;12" <span id="guidePriceSmall">₹379</span></strong> &bull; <strong>12&times;18" <span id="guidePriceMedium">₹589</span></strong> &bull; <strong>18&times;24" <span id="guidePriceLarge">₹1,689</span></strong></span>
+                <button type="button" id="btnOpenSizeCompare" class="btn-compare-sizes">Compare Size on Wall</button>
+              </div>
+              <div class="custom-size-note">Need a custom size? Just message us on WhatsApp.</div>
+              <div id="selectedSizeBadge" class="selected-size-badge" style="display:none;"></div>
+            </div>
+          </div>
+
+          <!-- Print Format Selector -->
+          <div class="detail-option-group">
+            <label class="detail-option-label">Print Format</label>
+            <div class="material-options-row" id="materialOptionsRow">
+              <button type="button" class="material-pill active" data-material="canvas" data-diff="0">Standard / Canvas Edition</button>
+              <button type="button" class="material-pill" data-material="paper" data-diff="-100">Archival Matte Print (−₹100)</button>
+            </div>
+          </div>
+
+          <!-- Clean Amazon-Style Action Row (Form opens ONLY when tapping Buy Now!) -->
+          <div class="detail-cta-row">
+            <button type="button" id="btnAddToCart" class="btn-outline-lg">Add to Cart</button>
+            <button type="button" id="btnBuyNow" class="btn-primary-lg">Buy Now</button>
+          </div>
+
+          <button type="button" id="btnOpenDetailBulk" class="btn-link-subtle" style="text-align:left; width:fit-content;">Need Bulk / Wholesale discount? Tap here →</button>
+
+          <!-- Optional Video Showcase -->
+          <div id="productVideoSection" class="product-video-section" style="display: none;">
+            <h3 class="section-subtitle">Artwork Video Showcase</h3>
+            <div class="video-aspect-wrap" id="productVideoWrap"></div>
+          </div>
+
+          <div class="detail-meta-links">
+            <a href="policies.html#returns">Replacement Guarantee</a>
+            <span>&bull;</span>
+            <a href="policies.html#shipping">Shipping Info</a>
+            <span id="seoPermalinkWrap" style="display:none;">&bull; <a id="seoPermalink" href="#">Shareable Page</a></span>
+          </div>
         </div>
       </div>
-    </div>
+
+      <!-- AMAZON-STYLE HORIZONTAL SWIPE SUGGESTIONS -->
+      <section class="similar-section" aria-label="Similar Artworks">
+        <div class="similar-header">
+          <h3>You May Also Like</h3>
+          <div class="similar-nav-group">
+            <button type="button" id="btnSimilarPrev" class="carousel-nav-btn" aria-label="Scroll left">&lsaquo;</button>
+            <button type="button" id="btnSimilarNext" class="carousel-nav-btn" aria-label="Scroll right">&rsaquo;</button>
+            <button type="button" id="btnViewAllFromSimilar" class="btn-link-subtle">View all →</button>
+          </div>
+        </div>
+        <div class="similar-scroll-row" id="similarProductsGrid"></div>
+      </section>
+    </section>
+
   </main>
 
-  <!-- ==================== UNIFIED LUXURY BOTTOM DIAL-PAD GALLERY DOCK ==================== -->
-  <footer class="bottom-recommendation-dock dial-pad-dock" id="bottomDock">
-    <!-- Quick Meta & Action Bar -->
-    <div class="dock-header">
-      <div class="dock-meta-info" id="dockPullTrigger" title="Tap to explore all artworks">
-        <span class="dock-art-title" id="dockArtTitle">Tiger</span>
-        <span class="dock-dot-sep">&bull;</span>
-        <span class="dock-art-price" id="dockArtPrice">₹1,499</span>
-        <span class="dock-art-mrp" id="dockArtMrp">₹2,499</span>
-        <span class="collection-count-badge" id="dockTotalBadge">2 Arts</span>
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="shop-footer">
+    <div class="footer-inner">
+      <div class="footer-brand-col">
+        <div class="brand-wordmark">NAZAARA</div>
+        <p>Curated devotional glass frames &amp; museum-grade archival wall art delivered insured across India.</p>
       </div>
-      <button class="btn-dock-customize" id="btnDockCustomize" aria-label="Customise &amp; Buy Artwork">
-        <span>Customise &amp; Buy</span>
-        <span class="btn-chevron-indicator">▲</span>
-      </button>
-    </div>
-
-    <!-- Dial Pad Controller: Prev Disc + Art Lens Carousel + Next Disc + Search Disc -->
-    <div class="dock-dial-row">
-      <button class="dial-disc-btn dial-prev-btn" id="dockScrollLeftBtn" aria-label="Previous Artworks">&lsaquo;</button>
-      <div class="dock-thumbnails-row dial-lenses-carousel" id="dockThumbnailsRow">
-        <!-- Circular Artwork Lenses injected dynamically -->
+      <div class="footer-links-col">
+        <h4>Customer Care</h4>
+        <a href="policies.html#shipping">Shipping Policy</a>
+        <a href="policies.html#returns">Return &amp; Replacement</a>
+        <a href="policies.html#contact">Bulk / Wholesale Contact</a>
       </div>
-      <button class="dial-disc-btn dial-next-btn" id="dockScrollRightBtn" aria-label="Next Artworks">&rsaquo;</button>
-      <button class="dial-disc-btn dial-search-btn" id="btnDockSearch" aria-label="Search &amp; All Collection" title="Search All Artworks">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="7"></circle>
-          <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
-        </svg>
-      </button>
+      <div class="footer-links-col">
+        <h4>Information</h4>
+        <a href="policies.html#privacy">Privacy Policy</a>
+        <a href="policies.html#terms">Terms &amp; Conditions</a>
+        <a href="sitemap.xml">Sitemap</a>
+      </div>
     </div>
+    <div class="footer-bottom">© <span id="footerYear">2026</span> NAZAARA Craft (nazaaracraft.com) &bull; WhatsApp: +91 97637 05854</div>
   </footer>
 
-  <!-- ==================== FULL COLLECTION & SEARCH EXPLORER DRAWER ==================== -->
-  <div class="collection-drawer-overlay" id="collectionOverlay"></div>
-  <aside class="collection-drawer" id="collectionDrawer" aria-hidden="true">
-    <div class="collection-drawer-handle" id="collectionDragHandle"></div>
-
-    <div class="collection-drawer-header">
-      <div class="collection-header-title">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-          <circle cx="8.5" cy="8.5" r="1.5"></circle>
-          <polyline points="21 15 16 10 5 21"></polyline>
-        </svg>
-        <span>NAZARA ART COLLECTION</span>
-      </div>
-      <button class="collection-drawer-close" id="collectionCloseBtn" aria-label="Close Collection">&times;</button>
-    </div>
-
-    <!-- Live Search Input -->
-    <div class="collection-search-bar">
-      <svg class="search-input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-      </svg>
-      <input type="text" class="collection-search-input" id="searchArtInput" placeholder="Search paintings by title, theme, or tags..." autocomplete="off">
-      <button class="search-clear-btn" id="searchClearBtn" aria-label="Clear Search">&times;</button>
-    </div>
-
-    <!-- Category Filter Chips -->
-    <div class="collection-categories-bar" id="categoryChipsRow">
-      <button class="category-chip active" data-category="all">All Artworks</button>
-      <button class="category-chip" data-category="Spiritual">Spiritual / Krishna</button>
-      <button class="category-chip" data-category="Wildlife">Wildlife &amp; Tigers</button>
-      <button class="category-chip" data-category="Mountain">Mountain &amp; Nature</button>
-      <button class="category-chip" data-category="Sunset">Sunsets &amp; Oceans</button>
-      <button class="category-chip" data-category="Abstract">Modern Abstract</button>
-    </div>
-
-    <!-- Live Results Info -->
-    <div class="collection-results-info">
-      <span id="collectionResultCount">Showing 12 Masterpieces</span>
-      <span class="collection-hint">Tap any artwork to display on room wall</span>
-    </div>
-
-    <!-- Full Artworks Grid -->
-    <div class="collection-grid-container" id="fullCollectionGrid">
-      <!-- Artworks injected dynamically -->
-    </div>
-  </aside>
-
-  <!-- ==================== DETAILED CUSTOMIZATION PANEL (SLIDE-UP SHEET / DESKTOP CARD) ==================== -->
-  <aside class="panel-now-viewing" id="panelNowViewing">
-    <div class="panel-drag-handle" id="panelDragHandle"></div>
-    <div class="panel-header">
-      <div class="panel-pill">NOW CUSTOMISING</div>
-      <button class="panel-close-mobile" id="panelCloseMobile" aria-label="Close Panel">&times;</button>
-    </div>
-
-    <h2 class="panel-artwork-title" id="viewingTitle">Tiger</h2>
-    <p class="panel-artwork-subtitle" id="viewingSubtitle">Original Museum Archival Print</p>
-
-    <!-- Orientation & Category Badges -->
-    <div class="orientation-tag-row">
-      <span class="pill-tag orientation-pill" id="viewingOrientationBadge">Portrait (3:4)</span>
-      <span class="pill-tag category-pill" id="viewingCategoryBadge">Fine Art</span>
-    </div>
-
-    <!-- Dynamic Print Size Selector -->
-    <div class="customizer-section">
-      <label class="customizer-label">SELECT PRINT SIZE</label>
-      <div class="size-options-grid" id="sizeOptionsGrid">
-        <!-- Injected dynamically based on painting orientation -->
-      </div>
-    </div>
-
-    <!-- Material Selector -->
-    <div class="customizer-section">
-      <label class="customizer-label">PRINT MATERIAL</label>
-      <div class="material-options-row" id="materialOptionsRow">
-        <button class="material-pill active" data-material="canvas" data-diff="0">Museum Canvas</button>
-        <button class="material-pill" data-material="paper" data-diff="-300">Archival Matte Paper (-₹300)</button>
-      </div>
-    </div>
-
-    <!-- Live Price Readout & Behavioral Anchoring -->
-    <div class="live-price-container">
-      <div class="price-primary-row">
-        <span class="price-deal-label">Atelier Edition Price</span>
-        <div class="price-figures-wrap">
-          <span class="price-value" id="viewingLivePrice">₹1,499</span>
-          <span class="price-mrp" id="viewingLiveMrp">₹2,499</span>
-          <span class="discount-badge" id="viewingDiscountBadge">40% OFF</span>
-        </div>
-      </div>
-      <div class="savings-pill" id="viewingSavingsPill">
-        <span class="savings-icon" aria-hidden="true">&bull;</span>
-        <span class="savings-text" id="viewingSavingsText">You save ₹1,000 on this archival edition</span>
-      </div>
-      <span class="tax-inclusive-tag">Complimentary insured shipping across India &bull; Ready to hang</span>
-    </div>
-
-    <!-- Interactive Coupon & Referral Code Section -->
-    <div class="panel-coupon-section" id="panelCouponSection">
-      <div class="coupon-section-header">
-        <div class="coupon-title-wrap">
-          <span class="coupon-title">Have a Promo or Partner Code?</span>
-        </div>
-        <span class="coupon-subtitle">Apply a store offer or creator referral code</span>
-      </div>
-
-      <div class="coupon-input-wrap">
-        <input type="text" class="coupon-input" id="couponCodeInput" placeholder="Enter code (e.g. NAZARA20, SPECIAL10)" autocomplete="off">
-        <button type="button" class="btn-apply-coupon" id="btnApplyCoupon">Apply</button>
-      </div>
-
-      <!-- Quick Suggested Coupons Chips -->
-      <div class="quick-coupons-row" id="quickCouponsRow">
-        <button type="button" class="quick-coupon-chip" data-code="NAZARA20">
-          <span class="chip-code">NAZARA20</span>
-          <span class="chip-save">20% OFF</span>
-        </button>
-        <button type="button" class="quick-coupon-chip" data-code="SPECIAL10">
-          <span class="chip-code">SPECIAL10</span>
-          <span class="chip-save">10% OFF</span>
-        </button>
-        <button type="button" class="quick-coupon-chip" data-code="SHREE500">
-          <span class="chip-code">SHREE500</span>
-          <span class="chip-save">₹500 OFF</span>
-        </button>
-      </div>
-
-      <!-- Applied Coupon Notification Banner -->
-      <div class="coupon-applied-card" id="couponAppliedCard" style="display: none;">
-        <div class="coupon-applied-info">
-          <span class="applied-icon" aria-hidden="true">✓</span>
-          <div class="applied-text-wrap">
-            <strong id="appliedCouponTitle">NAZARA20 Applied</strong>
-            <span id="appliedCouponDesc">Extra 20% discount applied to your order</span>
-          </div>
-        </div>
-        <button type="button" class="btn-remove-coupon" id="btnRemoveCoupon" aria-label="Remove Coupon">&times;</button>
-      </div>
-    </div>
-
-    <!-- Instant UPI QR Code / Payment Mode Selector Box -->
-    <div class="payment-method-box" id="paymentMethodBox">
-      <div class="payment-box-header">
-        <span class="payment-box-title">Payment &amp; Instant UPI</span>
-        <span class="payment-secure-badge">Insured Checkout</span>
-      </div>
-
-      <label class="qr-toggle-label" for="enableQrToggle">
-        <input type="checkbox" id="enableQrToggle" class="qr-checkbox">
-        <span class="custom-toggle-switch"></span>
-        <span class="qr-toggle-text">
-          <strong>Show UPI QR Code</strong>
-          <small>Pay directly via GPay, PhonePe, Paytm, or BHIM</small>
-        </span>
-      </label>
-
-      <!-- Dynamic UPI QR Scan Container -->
-      <div class="upi-qr-card" id="upiQrCard" style="display: none;">
-        <div class="upi-qr-frame">
-          <img id="upiQrImage" src="" alt="Scan &amp; Pay UPI QR" loading="lazy">
-          <div class="upi-apps-row">
-            <span class="upi-app-tag">GPay</span>
-            <span class="upi-app-tag">PhonePe</span>
-            <span class="upi-app-tag">Paytm</span>
-            <span class="upi-app-tag">BHIM</span>
-          </div>
-        </div>
-        <div class="upi-qr-meta">
-          <div class="upi-amount-readout">Payable Amount: <strong id="upiPayableAmount">₹1,199</strong></div>
-          <div class="upi-vpa-copy-row">
-            <span class="upi-vpa-text" id="upiVpaText">9322102271@ybl</span>
-            <button type="button" class="btn-copy-vpa" id="btnCopyVpa">Copy UPI ID</button>
-          </div>
-          <p class="upi-scan-hint">Scan &amp; take a screenshot, then tap below to confirm on WhatsApp with your receipt.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Quick Customer Delivery Details (For WhatsApp Confirmation) -->
-    <div class="panel-customer-form" id="panelCustomerForm">
-      <div class="customer-form-title">Delivery Details (WhatsApp Order)</div>
-      <div class="customer-inputs-grid">
-        <input type="text" class="cust-input" id="custNameInput" placeholder="Your Full Name *" autocomplete="name">
-        <input type="tel" class="cust-input" id="custPhoneInput" placeholder="Phone / WhatsApp No. *" autocomplete="tel">
-      </div>
-      <input type="text" class="cust-input" id="custCityInput" placeholder="City &amp; Pincode / Delivery Address *" autocomplete="address-level2">
-    </div>
-
-    <!-- Primary Purchase Actions -->
-    <div class="panel-action-buttons">
-      <button class="btn-cta btn-add-cart" id="btnPanelAddToCart">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="9" cy="21" r="1"></circle>
-          <circle cx="20" cy="21" r="1"></circle>
-          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-        </svg>
-        <span>ADD TO CART</span>
-      </button>
-
-      <button class="btn-cta btn-buy-now" id="btnPanelBuyNow">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-          <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.28-2.42 5.83a8.18 8.18 0 0 1-5.82 2.41c-1.44 0-2.85-.38-4.09-1.11l-.29-.17-3.11.82.83-3.03-.19-.31a8.19 8.19 0 0 1-1.26-4.44c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.53c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.65.81-.79.98-.15.17-.3.19-.55.07-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.39-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.56-1.34-.76-1.84-.2-.49-.4-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.12.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.12-.22-.19-.47-.31z"/>
-        </svg>
-        <span>BUY NOW ON WHATSAPP</span>
-      </button>
-    </div>
-
-    <!-- Utility Actions -->
-    <div class="panel-utility-row">
-      <button class="btn-utility" id="btnToggleZoom">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
-        </svg>
-        <span id="btnZoomLabel">Fullscreen Solo View</span>
-      </button>
-
-      <button class="btn-utility" id="btnShareArtwork">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="18" cy="5" r="3"></circle>
-          <circle cx="6" cy="12" r="3"></circle>
-          <circle cx="18" cy="19" r="3"></circle>
-          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-        </svg>
-        <span>Share Art</span>
-      </button>
-    </div>
-  </aside>
-
   <!-- ==================== SLIDE-OVER CART DRAWER ==================== -->
-  <div class="cart-drawer-overlay" id="cartOverlay"></div>
-  <aside class="cart-drawer" id="cartDrawer" aria-hidden="true">
+  <div class="drawer-overlay" id="cartOverlay"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-hidden="true" aria-label="Shopping Cart">
     <div class="cart-drawer-header">
-      <div class="cart-header-title">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <path d="M16 10a4 4 0 0 1-8 0"></path>
-        </svg>
-        <span>YOUR NAZARA CART</span>
-      </div>
-      <button class="cart-drawer-close" id="cartDrawerClose" aria-label="Close Cart">&times;</button>
+      <h3>Your Cart</h3>
+      <button type="button" id="cartDrawerClose" class="drawer-close-btn" aria-label="Close cart">&times;</button>
     </div>
 
-    <div class="cart-items-container" id="cartItemsContainer"></div>
+    <div class="cart-items-list" id="cartItemsContainer"></div>
 
     <div class="cart-drawer-footer">
-      <!-- Coupon & Promo in Cart Drawer -->
-      <div class="cart-coupon-section" id="cartCouponSection">
-        <div class="cart-coupon-input-wrap">
-          <input type="text" class="cart-coupon-input" id="cartCouponInput" placeholder="Coupon Code (e.g. NAZARA20)" autocomplete="off">
-          <button type="button" class="btn-cart-apply-coupon" id="btnCartApplyCoupon">Apply</button>
+      <div class="cart-coupon-wrap">
+        <div class="coupon-input-row">
+          <input type="text" id="cartCouponInput" class="text-input coupon-input" placeholder="Coupon code" autocomplete="off">
+          <button type="button" id="btnCartApplyCoupon" class="btn-secondary-sm">Apply</button>
         </div>
-        <div class="cart-coupon-badge" id="cartCouponBadge" style="display: none;">
-          <span class="cart-coupon-tag">✓ <span id="cartCouponBadgeText">Coupon applied</span></span>
-          <button type="button" class="btn-cart-remove-coupon" id="btnCartRemoveCoupon" aria-label="Remove Coupon">&times;</button>
+        <div class="coupon-feedback" id="cartCouponFeedback" style="display: none;"></div>
+        <div class="coupon-applied-bar" id="cartCouponAppliedBar" style="display: none;">
+          <span id="cartCouponAppliedText">Applied</span>
+          <button type="button" id="btnCartRemoveCoupon" class="btn-link-danger">Remove</button>
         </div>
       </div>
 
-      <div class="cart-summary-line mrp-line">
-        <span>Original Retail MRP</span>
-        <span class="mrp-strikethrough" id="cartOriginalMrpTotal">₹0</span>
+      <div class="cart-offer-nudge" id="cartOfferNudge" style="display: none;"></div>
+      <div class="cart-sum-row muted">
+        <span>Total MRP</span>
+        <span class="strike" id="cartOriginalMrpTotal">₹0</span>
       </div>
-      <div class="cart-summary-line">
-        <span>Deal Subtotal</span>
+      <div class="cart-sum-row">
+        <span>Subtotal</span>
         <span id="cartSubtotal">₹0</span>
       </div>
-      <div class="cart-summary-line coupon-discount-line" id="cartDiscountLine" style="display: none;">
+      <div class="cart-sum-row savings" id="cartOfferLine" style="display: none;">
+        <span id="cartOfferLabel">Combo Offer</span>
+        <span id="cartOfferAmount">−₹0</span>
+      </div>
+      <div class="cart-sum-row savings" id="cartDiscountLine" style="display: none;">
         <span id="cartDiscountLabel">Coupon Discount</span>
-        <span class="cart-discount-value" id="cartDiscountAmount">-₹0</span>
+        <span id="cartDiscountAmount">−₹0</span>
       </div>
-      <div class="cart-summary-line shipping-line">
-        <span>Insured Archival Shipping</span>
-        <span class="free-badge">FREE</span>
+      <div class="cart-sum-row">
+        <span>Insured Shipping</span>
+        <span class="free-text">FREE</span>
       </div>
-      <div class="cart-savings-banner" id="cartSavingsBanner" style="display: none;">
-        <span>Total Savings: </span><strong id="cartTotalSavingsText">₹0</strong>
-      </div>
-      <div class="cart-summary-line total-line">
+      <div class="cart-sum-row total">
         <span>Total Payable</span>
-        <span class="total-amount" id="cartTotalPayable">₹0</span>
+        <strong id="cartTotalPayable">₹0</strong>
       </div>
 
-      <button class="btn-checkout-whatsapp" id="btnCheckoutWhatsApp">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-          <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.28-2.42 5.83a8.18 8.18 0 0 1-5.82 2.41c-1.44 0-2.85-.38-4.09-1.11l-.29-.17-3.11.82.83-3.03-.19-.31a8.19 8.19 0 0 1-1.26-4.44c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.53c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.65.81-.79.98-.15.17-.3.19-.55.07-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.39-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.56-1.34-.76-1.84-.2-.49-.4-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.12.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.12-.22-.19-.47-.31z"/>
-        </svg>
-        <span>Checkout Entire Cart on WhatsApp</span>
-      </button>
-
-      <button class="btn-clear-cart" id="btnClearCart">Clear Cart</button>
+      <button type="button" id="btnCheckoutWhatsApp" class="btn-primary-lg btn-full">Proceed to Checkout</button>
+      <button type="button" id="btnClearCart" class="btn-clear-cart">Clear cart</button>
     </div>
   </aside>
 
-  <!-- ==================== GENERAL MODAL (OUR STORY / FRAMING) ==================== -->
-  <div class="info-modal-overlay" id="infoModalOverlay">
-    <div class="info-modal-card">
-      <div class="info-modal-header">
-        <h3 id="infoModalTitle">NAZARA Art Gallery</h3>
-        <button class="info-modal-close" id="infoModalClose">&times;</button>
+  <!-- ==================== CHECKOUT MODAL (OPENS ONLY ON BUY NOW / CHECKOUT!) ==================== -->
+  <div class="drawer-overlay" id="checkoutOverlay"></div>
+  <div class="checkout-modal" id="checkoutModal" aria-hidden="true" role="dialog" aria-label="Complete Your Order">
+    <div class="bulk-modal-header">
+      <h3 id="checkoutModalTitle">Complete Your Order</h3>
+      <button type="button" id="checkoutCloseBtn" class="drawer-close-btn" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="order-mode-tabs" role="tablist" aria-label="Order type">
+      <button type="button" role="tab" aria-selected="true" class="order-tab active" id="tabSingleOrder">Single Order</button>
+      <button type="button" role="tab" aria-selected="false" class="order-tab" id="tabBulkOrder">Bulk / Wholesale</button>
+    </div>
+
+    <!-- SINGLE / CART PANE -->
+    <div id="singleOrderPane" class="order-pane">
+      <div class="checkout-summary-pill" id="checkoutSummaryPill">Selected Item &bull; ₹379</div>
+
+      <div class="coupon-box" id="couponBox">
+        <label for="couponCodeInput" class="coupon-box-label">Have a coupon code?</label>
+        <div class="coupon-input-row">
+          <input type="text" id="couponCodeInput" class="text-input coupon-input" placeholder="Enter your code" autocomplete="off">
+          <button type="button" id="btnApplyCoupon" class="btn-secondary-sm">Apply</button>
+        </div>
+        <div class="coupon-feedback" id="couponFeedback" style="display: none;"></div>
+        <div class="coupon-applied-bar" id="couponAppliedBar" style="display: none;">
+          <span id="couponAppliedText">Coupon applied</span>
+          <button type="button" id="btnRemoveCoupon" class="btn-link-danger" aria-label="Remove coupon">Remove</button>
+        </div>
+        <div class="coupon-note">Valid only on orders staying at or above ₹700 after discount.</div>
       </div>
-      <div class="info-modal-body" id="infoModalBody"></div>
+
+      <div class="customer-form-box" id="singleCustomerForm">
+        <div class="form-box-title">Delivery Details <span class="form-auto-hint" id="returningHint" style="display:none;">(Welcome back — saved)</span></div>
+        <div class="form-grid-2">
+          <input type="text" id="custNameInput" class="text-input" placeholder="Full Name *" autocomplete="name">
+          <input type="tel" id="custPhoneInput" class="text-input" placeholder="WhatsApp / Phone *" autocomplete="tel">
+        </div>
+        <input type="email" id="custEmailInput" class="text-input" placeholder="Email ID" autocomplete="email">
+        <textarea id="custCityInput" class="text-input text-area-input" rows="2" placeholder="Full Address (House/Flat, Area, City, State, Pincode) *" autocomplete="street-address"></textarea>
+      </div>
+
+      <div class="upi-box">
+        <label class="upi-toggle-row" for="enableQrToggle">
+          <input type="checkbox" id="enableQrToggle" class="upi-checkbox">
+          <span class="toggle-track"></span>
+          <span class="upi-toggle-copy">
+            <strong>Show UPI QR to Pay Now</strong>
+            <small>GPay, PhonePe, Paytm or BHIM (optional)</small>
+          </span>
+        </label>
+        <div class="upi-qr-panel" id="upiQrPanel" style="display: none;">
+          <img id="upiQrImage" src="images/payment-qr.jpg" alt="Scan and pay via UPI" loading="lazy">
+          <div class="upi-qr-details">
+            <div>Payable: <strong id="upiPayableAmount">₹379</strong></div>
+            <div class="upi-vpa-line">
+              <span id="upiVpaText">9322102271@kotakbank</span>
+              <button type="button" id="btnCopyVpa" class="btn-copy-chip">Copy</button>
+            </div>
+            <a id="upiPayAppLink" class="btn-upi-app" href="upi://pay?pa=9322102271@kotakbank&amp;cu=INR">Open GPay / PhonePe / Paytm</a>
+            <small>Pay &amp; share screenshot on WhatsApp.</small>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="btnOrderWhatsApp" class="btn-primary-lg btn-full">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.28-2.42 5.83a8.18 8.18 0 0 1-5.82 2.41c-1.44 0-2.85-.38-4.09-1.11l-.29-.17-3.11.82.83-3.03-.19-.31a8.19 8.19 0 0 1-1.26-4.44c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.53c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.65.81-.79.98-.15.17-.3.19-.55.07-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.39-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.56-1.34-.76-1.84-.2-.49-.4-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.12.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.12-.22-.19-.47-.31z"/>
+        </svg>
+        <span>Confirm &amp; Order on WhatsApp</span>
+      </button>
+    </div>
+
+    <!-- BULK / WHOLESALE PANE (Full Address + Email, NO quantity field!) -->
+    <div id="bulkOrderPane" class="order-pane bulk-pane" style="display: none;">
+      <div class="bulk-info-callout">
+        <strong>Special Wholesale &amp; Bulk Pricing</strong>
+        <p>Buying for temples, gifting, retail resale, or corporate orders? Share your details below for direct wholesale pricing on WhatsApp.</p>
+      </div>
+      <div class="customer-form-box">
+        <div class="form-box-title">Bulk Order Details</div>
+        <div class="form-grid-2">
+          <input type="text" id="bulkNameInput" class="text-input" placeholder="Full Name *" autocomplete="name">
+          <input type="tel" id="bulkPhoneInput" class="text-input" placeholder="WhatsApp / Phone *" autocomplete="tel">
+        </div>
+        <input type="email" id="bulkEmailInput" class="text-input" placeholder="Email ID" autocomplete="email">
+        <textarea id="bulkAddressInput" class="text-input text-area-input" rows="2" placeholder="Full Address (House/Flat, Area, City, State, Pincode) *" autocomplete="street-address"></textarea>
+      </div>
+      <button type="button" id="btnBulkWhatsApp" class="btn-primary-lg btn-full">Request Bulk Discount on WhatsApp</button>
     </div>
   </div>
 
-  <!-- ==================== TRUE FULLSCREEN LIGHTBOX MODAL ==================== -->
+  <!-- ==================== FULLSCREEN IMAGE LIGHTBOX ==================== -->
   <div class="fullscreen-lightbox" id="fullscreenModal" aria-hidden="true">
-    <button class="fullscreen-close-btn" id="fullscreenCloseBtn" aria-label="Close Fullscreen">&times;</button>
-    <div class="fullscreen-img-stage">
-      <img id="fullscreenImg" src="" alt="Artwork Fullscreen View">
-      <div class="fullscreen-badge" id="fullscreenCaption">
-        <span class="fs-title" id="fullscreenTitle">Artwork</span>
-        <span class="fs-subtitle" id="fullscreenSubtitle">Archival Edition</span>
+    <button type="button" id="fullscreenCloseBtn" class="lightbox-close-btn" aria-label="Close zoom">&times;</button>
+    <div class="lightbox-stage">
+      <img id="fullscreenImg" src="" alt="Full resolution artwork">
+      <div class="lightbox-caption" id="fullscreenTitle">Artwork</div>
+    </div>
+  </div>
+
+  <!-- ==================== COMPARE SIZE ON WALL MODAL ==================== -->
+  <div class="drawer-overlay" id="sizeCompareOverlay"></div>
+  <div class="size-compare-modal" id="sizeCompareModal" aria-hidden="true" role="dialog" aria-label="Compare frame sizes on wall">
+    <div class="bulk-modal-header">
+      <h3>Compare Size on Wall</h3>
+      <button type="button" id="sizeCompareClose" class="drawer-close-btn" aria-label="Close">&times;</button>
+    </div>
+    <p class="bulk-modal-desc">True scale comparison above a standard 4 ft mandir / console table. Tap a size to select it:</p>
+
+    <div class="wall-scale-stage">
+      <div class="wall-frames-trio">
+        <button type="button" class="scale-frame-option" data-size="8x12" data-label='8" × 12"' data-base="350" data-price="379">
+          <div class="scale-art-box box-8x12"><img class="compare-art-img" src="" alt="8x12 size preview"></div>
+          <span class="scale-size-lbl">8&times;12"</span>
+          <strong class="scale-price-lbl" id="cmpPriceSmall">₹379</strong>
+          <small class="scale-room-lbl">Mandir / Desk</small>
+        </button>
+
+        <button type="button" class="scale-frame-option" data-size="12x18" data-label='12" × 18"' data-base="550" data-price="589">
+          <div class="scale-art-box box-12x18"><img class="compare-art-img" src="" alt="12x18 size preview"></div>
+          <span class="scale-size-lbl">12&times;18"</span>
+          <strong class="scale-price-lbl" id="cmpPriceMedium">₹589</strong>
+          <small class="scale-room-lbl">Pooja / Study</small>
+        </button>
+
+        <button type="button" class="scale-frame-option" data-size="18x24" data-label='18" × 24"' data-base="1650" data-price="1689">
+          <div class="scale-art-box box-18x24"><img class="compare-art-img" src="" alt="18x24 size preview"></div>
+          <span class="scale-size-lbl">18&times;24"</span>
+          <strong class="scale-price-lbl" id="cmpPriceLarge">₹1,689</strong>
+          <small class="scale-room-lbl">Living Room</small>
+        </button>
+      </div>
+      <div class="table-scale-silhouette">
+        <div class="table-top-slab"></div>
+        <div class="table-legs-row"><span></span><span></span></div>
+        <div class="table-width-label">~ 4 ft (48 inch) Console / Mandir Table</div>
       </div>
     </div>
+
+    <p class="custom-size-note" style="text-align:center;">Need a custom size? Just message us on WhatsApp.</p>
+    <button type="button" id="btnResetSizeChoice" class="btn-clear-cart">Use default starting size</button>
   </div>
 
   <!-- Toast Notification -->
-  <div class="toast-notification" id="toastNotification">
-    <span class="toast-message" id="toastMessage"></span>
-  </div>
+  <div class="toast-msg" id="toastNotification" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>
